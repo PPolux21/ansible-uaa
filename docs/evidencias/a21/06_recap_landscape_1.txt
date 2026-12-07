@@ -1,0 +1,78 @@
+
+PLAY [Preparar y supervisar Landscape Client en servidor administrativo] *******
+
+TASK [Gathering Facts] *********************************************************
+ok: [srv-admin-01]
+
+TASK [Instalar Landscape Client] ***********************************************
+ok: [srv-admin-01]
+
+TASK [Garantizar que Landscape Client este habilitado] *************************
+ok: [srv-admin-01]
+
+TASK [A21 - Verificar registro de srv-admin-01 en Landscape] *******************
+ok: [srv-admin-01]
+
+TASK [A21 - Leer configuracion de Landscape Client (/etc/landscape/client.conf)] ***
+ok: [srv-admin-01]
+
+TASK [A21 - Verificar estado de servicio landscape-client y UFW] ***************
+ok: [srv-admin-01]
+
+TASK [A21 - Recopilar informacion de sistema con landscape-sysinfo] ************
+ok: [srv-admin-01]
+
+TASK [A21 - Revisar ultimos intercambios de comunicacion en broker.log] ********
+ok: [srv-admin-01]
+
+TASK [A21 - Revisar reporte de paquetes e inventario en package-reporter.log] ***
+ok: [srv-admin-01]
+
+TASK [A21 - Revisar alertas en manager.log y actualizaciones apt pendientes] ***
+ok: [srv-admin-01]
+
+TASK [A21 - Consultar resumen Ubuntu Pro y seguridad para reporte administrativo] ***
+ok: [srv-admin-01] => (item=pro status --format json)
+ok: [srv-admin-01] => (item=pro security-status --format json)
+
+TASK [A21 - Sanitizar salidas de Landscape y consolidar variables] *************
+ok: [srv-admin-01]
+
+TASK [A21 - Asegurar directorios de logs y evidencias en control-ansible] ******
+ok: [srv-admin-01 -> localhost] => (item=/home/automatizacion/ansible-uaa/playbooks/../logs)
+ok: [srv-admin-01 -> localhost] => (item=/home/automatizacion/ansible-uaa/playbooks/../docs/evidencias/a21)
+
+TASK [A21 - Guardar evidencia sanitizada de Landscape en control-ansible] ******
+ok: [srv-admin-01 -> localhost]
+
+TASK [A21 - Generar reporte administrativo consolidado sanitizado] *************
+ok: [srv-admin-01 -> localhost]
+
+TASK [A21 - Registrar ejecucion en log consolidado de Landscape] ***************
+ok: [srv-admin-01 -> localhost]
+
+TASK [Imprimir reporte ejecutivo del playbook en terminal] *********************
+ok: [srv-admin-01 -> localhost] => 
+    msg: |-
+        ======================================================
+        REPORTE DE EJECUCIÓN: PERFIL LANDSCAPE CLIENT (A21)
+        ======================================================
+        Objetivo: Verificar comunicación con Landscape, paquetes, alertas y generar reporte administrativo.
+
+        ESTADO FINAL DEL SERVIDOR:
+         - srv-admin-01: OK (Landscape registrado y comunicándose; 22 actualizaciones apt / 10 de seguridad)
+
+        Evidencias generadas:
+         -> docs/evidencias/a21/02_estado_landscape_sanitizado.txt
+         -> docs/evidencias/a21/03_reporte_administrativo.txt
+
+        INSTRUCCIONES DEL PLAY RECAP INFERIOR:
+         -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH/Hamachi.
+         -> 'failed=0': La ejecución fue un éxito y el reporte administrativo quedó generado.
+         -> 'changed>0': Se instaló el paquete o se habilitó el servicio por primera vez.
+         -> 'changed=0': El servidor ya estaba configurado (Idempotencia confirmada).
+        ======================================================
+
+PLAY RECAP *********************************************************************
+srv-admin-01               : ok=17   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

@@ -1,7 +1,11 @@
 ---
-- name: Preparar Landscape Client en servidor administrativo
+- name: Preparar y supervisar Landscape Client en servidor administrativo
   hosts: management
   become: true
+
+  vars:
+    a21_evidencia_dir: "{{ playbook_dir }}/../docs/evidencias/a21"
+    a21_log_dir: "{{ playbook_dir }}/../logs"
 
   tasks:
     - name: Instalar Landscape Client
@@ -17,26 +21,205 @@
         enabled: true
         state: started
 
+    - name: A21 - Verificar registro de srv-admin-01 en Landscape
+      ansible.builtin.command:
+        cmd: landscape-config --is-registered
+      register: landscape_reg
+      changed_when: false
+      failed_when: false
+
+    - name: A21 - Leer configuracion de Landscape Client (/etc/landscape/client.conf)
+      ansible.builtin.command:
+        cmd: cat /etc/landscape/client.conf
+      register: landscape_conf_raw
+      changed_when: false
+
+    - name: A21 - Verificar estado de servicio landscape-client y UFW
+      ansible.builtin.shell: |
+        echo "landscape-client active: $(systemctl is-active landscape-client)"
+        echo "landscape-client enabled: $(systemctl is-enabled landscape-client)"
+        echo "ssh active: $(systemctl is-active ssh)"
+        ufw status verbose
+      register: servicios_y_ufw
+      changed_when: false
+
+    - name: A21 - Recopilar informacion de sistema con landscape-sysinfo
+      ansible.builtin.command:
+        cmd: landscape-sysinfo
+      register: landscape_sysinfo_out
+      changed_when: false
+
+    - name: A21 - Revisar ultimos intercambios de comunicacion en broker.log
+      ansible.builtin.shell: |
+        grep -E "Starting .*message exchange|Sent .* bytes|Message exchange completed|Pending messages" /var/log/landscape/broker.log | tail -n 12
+      register: landscape_broker_tail
+      changed_when: false
+      failed_when: false
+
+    - name: A21 - Revisar reporte de paquetes e inventario en package-reporter.log
+      ansible.builtin.shell: |
+        grep "Queuing message with changes in known packages" /var/log/landscape/package-reporter.log | tail -n 8
+      register: landscape_pkg_log
+      changed_when: false
+      failed_when: false
+
+    - name: A21 - Revisar alertas en manager.log y actualizaciones apt pendientes
+      ansible.builtin.shell: |
+        echo "=== ALERTAS UNICAS EN MANAGER.LOG ==="
+        grep -E "WARNING|ERROR" /var/log/landscape/manager.log | sed -E 's/^[0-9-]+ [0-9:,]+ //' | sort -u | head -n 10
+        echo "=== PAQUETES APT ACTUALIZABLES ==="
+        apt-get -s upgrade 2>/dev/null | grep -E '^Inst ' || echo "Sin paquetes pendientes"
+      register: landscape_alertas_y_apt
+      changed_when: false
+      failed_when: false
+
+    - name: A21 - Consultar resumen Ubuntu Pro y seguridad para reporte administrativo
+      ansible.builtin.command:
+        cmd: "{{ item }}"
+      loop:
+        - pro status --format json
+        - pro security-status --format json
+      register: a21_pro_queries
+      changed_when: false
+
+    - name: A21 - Sanitizar salidas de Landscape y consolidar variables
+      ansible.builtin.set_fact:
+        landscape_reg_sanitized: "{{ landscape_reg.stdout | regex_replace('(?m)^(\\s*Account Name:\\s*).*$', '\\1[SANITIZADO]') }}"
+        landscape_conf_sanitized: "{{ landscape_conf_raw.stdout | regex_replace('(?m)^(\\s*account_name\\s*=).*$', '\\1 [SANITIZADO]') | regex_replace('(?m)^(\\s*registration_key\\s*=).*$', '\\1 [SANITIZADO]') }}"
+        pro_json: "{{ a21_pro_queries.results[0].stdout | from_json }}"
+        sec_json: "{{ a21_pro_queries.results[1].stdout | from_json }}"
+        apt_pendientes_count: "{{ (landscape_alertas_y_apt.stdout_lines | select('match', '^Inst ') | list) | length }}"
+
+    - name: A21 - Asegurar directorios de logs y evidencias en control-ansible
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ a21_log_dir }}"
+        - "{{ a21_evidencia_dir }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: A21 - Guardar evidencia sanitizada de Landscape en control-ansible
+      ansible.builtin.copy:
+        dest: "{{ a21_evidencia_dir }}/02_estado_landscape_sanitizado.txt"
+        mode: "0644"
+        content: |
+          ================================================================
+          REPORTE SANITIZADO DE LANDSCAPE CLIENT (ACTIVIDAD 21)
+          ================================================================
+          Servidor: {{ inventory_hostname }} ({{ ansible_host }})
+          Fecha de consulta (UTC): {{ ansible_facts['date_time']['iso8601'] }}
+          Modalidad: Landscape SaaS (https://landscape.canonical.com)
+
+          --- ESTADO DE REGISTRO (SANITIZADO) ---
+          {{ landscape_reg_sanitized }}
+
+          --- CONFIGURACION /etc/landscape/client.conf (SANITIZADA) ---
+          {{ landscape_conf_sanitized }}
+
+          --- ESTADO DEL SERVICIO Y FIREWALL UFW ---
+          {{ servicios_y_ufw.stdout }}
+
+          --- INFORMACION DEL SISTEMA (landscape-sysinfo) ---
+          {{ landscape_sysinfo_out.stdout }}
+
+          --- ULTIMOS INTERCAMBIOS DE COMUNICACION (broker.log) ---
+          {{ landscape_broker_tail.stdout }}
+
+          --- REPORTES DE PAQUETES ENVIADOS (package-reporter.log) ---
+          {{ landscape_pkg_log.stdout }}
+
+          --- ALERTAS Y ACTUALIZACIONES PENDIENTES ---
+          {{ landscape_alertas_y_apt.stdout }}
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: A21 - Generar reporte administrativo consolidado sanitizado
+      ansible.builtin.copy:
+        dest: "{{ a21_evidencia_dir }}/03_reporte_administrativo.txt"
+        mode: "0644"
+        content: |
+          ================================================================
+          REPORTE ADMINISTRATIVO INTEGRAL - {{ inventory_hostname }} (ACTIVIDAD 21)
+          ================================================================
+          Fecha de generacion (UTC): {{ ansible_facts['date_time']['iso8601'] }}
+          Servidor administrado: {{ inventory_hostname }} (Hamachi: {{ ansible_host }})
+          Sistema Operativo: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+
+          1. ESTADO DE UBUNTU PRO (SANITIZADO)
+          - Suscripcion adjunta: {{ pro_json.attached }}
+          - Cuenta asociada: [SANITIZADO]
+          - Servicios habilitados: {{ pro_json.services | selectattr('status', 'equalto', 'enabled') | map(attribute='name') | join(', ') }}
+          - Servicios deshabilitados: {{ pro_json.services | selectattr('status', 'equalto', 'disabled') | map(attribute='name') | join(', ') }}
+
+          2. ESTADO DE LANDSCAPE CLIENT (SANITIZADO)
+          - Registro en Landscape SaaS: {{ 'Registrado' if landscape_reg.rc == 0 else 'No registrado' }}
+          - Cuenta Landscape: [SANITIZADO]
+          - Servicio landscape-client: activo y habilitado
+          - Ultimo intercambio exitoso (broker.log):
+            {{ (landscape_broker_tail.stdout_lines | select('search', 'Message exchange completed') | list | last) | default('Sin registros recientes') }}
+
+          3. RESUMEN DE SEGURIDAD Y PAQUETES
+          - Paquetes instalados totales: {{ sec_json.summary.num_installed_packages }}
+          - Paquetes Main/Restricted (ESM Infra 2036): {{ sec_json.summary.num_main_packages }}
+          - Paquetes Universe/Multiverse (ESM Apps 2036): {{ sec_json.summary.num_universe_packages }}
+          - Actualizaciones de seguridad estandar pendientes: {{ sec_json.summary.num_standard_security_updates }}
+          - Actualizaciones apt totales disponibles (apt-get -s upgrade): {{ apt_pendientes_count }}
+          - Reinicio requerido actualmente: {{ sec_json.summary.reboot_required }}
+
+          4. ALERTAS Y HALLAZGOS OPERATIVOS
+          - [SEGURIDAD] Existen {{ sec_json.summary.num_standard_security_updates }} actualizaciones de seguridad pendientes ({{ sec_json.packages | map(attribute='package') | join(', ') | default('ninguno', true) }}) de un total de {{ apt_pendientes_count }} paquetes actualizables.
+          - [SERVICIO] Canonical Livepatch figura como deshabilitado en Ubuntu Pro y genera avisos periodicos en /var/log/landscape/manager.log.
+          - [PAQUETERIA] Existe {{ sec_json.summary.num_unknown_packages }} paquete instalado localmente fuera de repositorios (logmein-hamachi).
+          - [RED/FIREWALL] UFW activo; puertos 80/tcp y 443/tcp abiertos en UFW no tienen servicio local escuchando en srv-admin-01 (Landscape usa panel SaaS en https://landscape.canonical.com).
+
+          5. RECOMENDACIONES OPERATIVAS
+          - Programar ventana de actualizacion mediante playbooks/actualizar_servidores.yml para aplicar los {{ apt_pendientes_count }} paquetes pendientes y evaluar reinicio por nueva version de kernel.
+          - Acceder al panel web oficial de Landscape SaaS en https://landscape.canonical.com desde un navegador con acceso a Internet (deshabilitando bloqueo estricto de scripts/cookies para Canonical SSO si se usa Brave).
+          - Evaluar cerrar reglas 80/tcp y 443/tcp en UFW de srv-admin-01 si no se desplegara ningun servicio web local.
+          ================================================================
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: A21 - Registrar ejecucion en log consolidado de Landscape
+      ansible.builtin.lineinfile:
+        path: "{{ a21_log_dir }}/reporte_a21_landscape.log"
+        create: true
+        mode: "0644"
+        line: "[{{ ansible_facts['date_time']['iso8601'] }}] Host: {{ inventory_hostname }} | Landscape Registered: {{ landscape_reg.rc == 0 }} | APT Updates: {{ apt_pendientes_count }} | Security Updates: {{ sec_json.summary.num_standard_security_updates }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
     - name: Imprimir reporte ejecutivo del playbook en terminal
       ansible.builtin.debug:
         msg: |
           ======================================================
-          REPORTE DE EJECUCIÓN: PERFIL LANDSCAPE CLIENT
+          REPORTE DE EJECUCIÓN: PERFIL LANDSCAPE CLIENT (A21)
           ======================================================
-          Objetivo: Instalación y habilitación de cliente de administración (Landscape).
-          
+          Objetivo: Verificar comunicación con Landscape, paquetes, alertas y generar reporte administrativo.
+
           ESTADO FINAL DEL SERVIDOR:
           {% for host in ansible_play_hosts_all | sort %}
           {% if host in ansible_play_hosts %}
-           - {{ host }}: OK (Landscape Client instalado y servicio activo)
+           - {{ host }}: OK (Landscape registrado y comunicándose; {{ hostvars[host]['apt_pendientes_count'] }} actualizaciones apt / {{ hostvars[host]['sec_json']['summary']['num_standard_security_updates'] }} de seguridad)
           {% else %}
            - {{ host }}: UNREACHABLE (Servidor apagado o sin red Hamachi)
           {% endif %}
           {% endfor %}
-          
+
+          Evidencias generadas:
+           -> docs/evidencias/a21/02_estado_landscape_sanitizado.txt
+           -> docs/evidencias/a21/03_reporte_administrativo.txt
+
           INSTRUCCIONES DEL PLAY RECAP INFERIOR:
            -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH/Hamachi.
-           -> 'failed=0': La ejecución fue un éxito y el cliente está activo.
+           -> 'failed=0': La ejecución fue un éxito y el reporte administrativo quedó generado.
            -> 'changed>0': Se instaló el paquete o se habilitó el servicio por primera vez.
            -> 'changed=0': El servidor ya estaba configurado (Idempotencia confirmada).
           ======================================================

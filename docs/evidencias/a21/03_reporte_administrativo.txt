@@ -1,0 +1,39 @@
+================================================================
+REPORTE ADMINISTRATIVO INTEGRAL - srv-admin-01 (ACTIVIDAD 21)
+================================================================
+Fecha de generacion (UTC): 2026-12-07T23:18:38Z
+Servidor administrado: srv-admin-01 (Hamachi: 25.33.22.147)
+Sistema Operativo: Ubuntu 26.04
+
+1. ESTADO DE UBUNTU PRO (SANITIZADO)
+- Suscripcion adjunta: True
+- Cuenta asociada: [SANITIZADO]
+- Servicios habilitados: esm-apps, esm-infra, landscape
+- Servicios deshabilitados: anbox-cloud, livepatch
+
+2. ESTADO DE LANDSCAPE CLIENT (SANITIZADO)
+- Registro en Landscape SaaS: Registrado
+- Cuenta Landscape: [SANITIZADO]
+- Servicio landscape-client: activo y habilitado
+- Ultimo intercambio exitoso (broker.log):
+  2026-12-07 23:16:41,671 INFO     [MainThread] Message exchange completed in 1.67s.
+
+3. RESUMEN DE SEGURIDAD Y PAQUETES
+- Paquetes instalados totales: 742
+- Paquetes Main/Restricted (ESM Infra 2036): 737
+- Paquetes Universe/Multiverse (ESM Apps 2036): 4
+- Actualizaciones de seguridad estandar pendientes: 10
+- Actualizaciones apt totales disponibles (apt-get -s upgrade): 22
+- Reinicio requerido actualmente: no
+
+4. ALERTAS Y HALLAZGOS OPERATIVOS
+- [SEGURIDAD] Existen 10 actualizaciones de seguridad pendientes (libparted2t64, zstd, open-iscsi, libexpat1, libzstd1, libopeniscsiusr, login.defs, parted, libicu78, passwd) de un total de 22 paquetes actualizables.
+- [SERVICIO] Canonical Livepatch figura como deshabilitado en Ubuntu Pro y genera avisos periodicos en /var/log/landscape/manager.log.
+- [PAQUETERIA] Existe 1 paquete instalado localmente fuera de repositorios (logmein-hamachi).
+- [RED/FIREWALL] UFW activo; puertos 80/tcp y 443/tcp abiertos en UFW no tienen servicio local escuchando en srv-admin-01 (Landscape usa panel SaaS en https://landscape.canonical.com).
+
+5. RECOMENDACIONES OPERATIVAS
+- Programar ventana de actualizacion mediante playbooks/actualizar_servidores.yml para aplicar los 22 paquetes pendientes y evaluar reinicio por nueva version de kernel.
+- Acceder al panel web oficial de Landscape SaaS en https://landscape.canonical.com desde un navegador con acceso a Internet (deshabilitando bloqueo estricto de scripts/cookies para Canonical SSO si se usa Brave).
+- Evaluar cerrar reglas 80/tcp y 443/tcp en UFW de srv-admin-01 si no se desplegara ningun servicio web local.
+================================================================

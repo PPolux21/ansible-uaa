@@ -1,0 +1,82 @@
+
+PLAY [Gestionar Ubuntu Pro en el servidor administrativo] **********************
+
+TASK [Gathering Facts] *********************************************************
+ok: [srv-admin-01]
+
+TASK [Cargar secreto de Ubuntu Pro solo cuando se autorice attach] *************
+skipping: [srv-admin-01]
+
+TASK [Adjuntar Ubuntu Pro solo cuando este autorizado] *************************
+skipping: [srv-admin-01]
+
+TASK [A21 - Consultar estado legible de Ubuntu Pro] ****************************
+ok: [srv-admin-01]
+
+TASK [A21 - Consultar estado estructurado (JSON) de Ubuntu Pro] ****************
+ok: [srv-admin-01]
+
+TASK [A21 - Consultar estado de seguridad de paquetes (pro security-status)] ***
+ok: [srv-admin-01]
+
+TASK [A21 - Consultar resumen JSON de seguridad de paquetes] *******************
+ok: [srv-admin-01]
+
+TASK [A21 - Consultar paquetes no disponibles en repositorios] *****************
+ok: [srv-admin-01]
+
+TASK [A21 - Procesar datos y sanitizar salidas de Ubuntu Pro] ******************
+ok: [srv-admin-01]
+
+TASK [A21 - Mostrar estado sanitizado de Ubuntu Pro] ***************************
+ok: [srv-admin-01] => 
+    msg:
+    - SERVICE          ENTITLED  STATUS       DESCRIPTION
+    - anbox-cloud      yes                disabled              Scalable Android in the
+        cloud
+    - esm-apps         yes                enabled               Expanded Security Maintenance
+        for Applications
+    - esm-infra        yes                enabled               Expanded Security Maintenance
+        for Infrastructure
+    - landscape        yes                enabled               Management and administration
+        tool for Ubuntu
+    - livepatch        yes                disabled              Canonical Livepatch service
+    - ''
+    - For a list of all Ubuntu Pro services, run 'pro status --all'
+    - 'Enable services with: pro enable <service>'
+    - ''
+    - '     Account: [SANITIZADO]'
+    - 'Subscription: Ubuntu Pro - free personal subscription'
+
+TASK [A21 - Asegurar directorios de logs y evidencias en control-ansible] ******
+ok: [srv-admin-01 -> localhost] => (item=/home/automatizacion/ansible-uaa/playbooks/../logs)
+ok: [srv-admin-01 -> localhost] => (item=/home/automatizacion/ansible-uaa/playbooks/../docs/evidencias/a21)
+
+TASK [A21 - Guardar evidencia sanitizada de Ubuntu Pro en control-ansible] *****
+ok: [srv-admin-01 -> localhost]
+
+TASK [A21 - Registrar ejecucion en log consolidado de Ubuntu Pro] **************
+ok: [srv-admin-01 -> localhost]
+
+TASK [Imprimir reporte ejecutivo del playbook en terminal] *********************
+ok: [srv-admin-01 -> localhost] => 
+    msg: |-
+        ======================================================
+        REPORTE DE EJECUCIÓN: GESTIÓN DE UBUNTU PRO (A21)
+        ======================================================
+        Objetivo: Verificar estado Pro, servicios habilitados y estado de seguridad de paquetes.
+
+        ESTADO FINAL DEL SERVIDOR:
+         - srv-admin-01: OK (Attached: True, Servicios: esm-apps, esm-infra, landscape, Updates seguridad: 10)
+
+        Evidencia sanitizada: docs/evidencias/a21/01_estado_pro_sanitizado.txt
+        INSTRUCCIONES DEL PLAY RECAP INFERIOR:
+         -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH/Hamachi.
+         -> 'failed=0': La consulta finalizó sin errores.
+         -> 'changed>0': Se adjuntó o modificó la suscripción Ubuntu Pro.
+         -> 'changed=0': Consulta y reporte idempotente sin cambios de sistema.
+        ======================================================
+
+PLAY RECAP *********************************************************************
+srv-admin-01               : ok=12   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
