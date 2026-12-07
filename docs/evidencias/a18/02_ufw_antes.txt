@@ -1,0 +1,4 @@
+srv-admin-01 | CHANGED | rc=0 >>
+Status: inactive
+srv-web-01 | CHANGED | rc=0 >>
+Status: inactive

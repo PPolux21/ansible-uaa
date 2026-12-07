@@ -1,0 +1,91 @@
+---
+- name: "A18 - Endurecer configuracion SSH en nodos administrados"
+  hosts: web,management
+  become: true
+  vars:
+    ssh_backup_dir: "/var/backups/ssh_config"
+    ssh_dropin_file: "/etc/ssh/sshd_config.d/01-ansible-hardening.conf"
+    report_dir: "{{ playbook_dir }}/../logs"
+    report_file: "{{ playbook_dir }}/../logs/reporte_a18_ssh.log"
+  tasks:
+    - name: "1. Asegurar directorio de logs local en control-ansible"
+      ansible.builtin.file:
+        path: "{{ report_dir }}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+    - name: "2. Crear directorio de respaldo SSH en cada nodo"
+      ansible.builtin.file:
+        path: "{{ ssh_backup_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+    - name: "3. Verificar si ya existe respaldo inicial de sshd_config"
+      ansible.builtin.stat:
+        path: "{{ ssh_backup_dir }}/sshd_config.orig"
+      register: ssh_orig_backup
+    - name: "4. Respaldar configuracion base actual de sshd_config (solo primera vez)"
+      ansible.builtin.copy:
+        src: /etc/ssh/sshd_config
+        dest: "{{ ssh_backup_dir }}/sshd_config.orig"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0600"
+      when: not ssh_orig_backup.stat.exists
+    - name: "5. Aplicar endurecimiento SSH con prioridad 01 y validacion previa"
+      ansible.builtin.copy:
+        dest: "{{ ssh_dropin_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+        validate: "/usr/sbin/sshd -t -f %s"
+        content: |
+          # Endurecimiento SSH - Ansible UAA (Actividad 18)
+          PermitRootLogin no
+          PubkeyAuthentication yes
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          X11Forwarding no
+          MaxAuthTries 3
+          ClientAliveInterval 300
+          ClientAliveCountMax 2
+          AllowUsers automatizacion
+      notify: Recargar servicio SSH
+    - name: "6. Validar configuracion completa resultante de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+    - name: "7. Consultar configuracion efectiva relevante de sshd"
+      ansible.builtin.shell: >
+        /usr/sbin/sshd -T | grep -E
+        '^(permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|allowusers|maxauthtries|x11forwarding)'
+      register: sshd_effective
+      changed_when: false
+    - name: "8. Guardar evidencia de sshd efectivo por nodo en control-ansible"
+      ansible.builtin.copy:
+        content: |
+          Host: {{ inventory_hostname }} ({{ ansible_host }})
+          ---
+          {{ sshd_effective.stdout }}
+        dest: "{{ playbook_dir }}/../docs/evidencias/a18/sshd_efectivo_{{ inventory_hostname }}.txt"
+        mode: "0644"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+    - name: "9. Registrar resultado en reporte consolidado"
+      ansible.builtin.lineinfile:
+        path: "{{ report_file }}"
+        create: true
+        line: "[{{ ansible_date_time.iso8601 }}] Host: {{ inventory_hostname }} | SSH Hardened: OK | Archivo: {{ ssh_dropin_file }}"
+        mode: "0644"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+  handlers:
+    - name: Recargar servicio SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

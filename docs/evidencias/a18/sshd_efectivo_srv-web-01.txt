@@ -1,0 +1,9 @@
+Host: srv-web-01 (25.32.150.213)
+---
+maxauthtries 3
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding no
+allowusers automatizacion
