@@ -1,0 +1,79 @@
+---
+- name: "A19 - Confirmar servicio apache2 activo y habilitado"
+  ansible.builtin.service:
+    name: apache2
+    state: started
+    enabled: true
+- name: "A19 - Comprobacion de salud HTTP local en srv-web-01"
+  ansible.builtin.uri:
+    url: "http://127.0.0.1/"
+    method: GET
+    status_code: 200
+    return_content: true
+    timeout: 5
+  register: apache_http_local
+- name: "A19 - Comprobacion de salud HTTP remota desde control-ansible (Hamachi)"
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}/"
+    method: GET
+    status_code: 200
+    return_content: true
+    timeout: 5
+  register: apache_http_remote
+  delegate_to: localhost
+  become: false
+- name: "A19 - Validar HTTP 200, contenido no vacio y cabeceras endurecidas"
+  ansible.builtin.assert:
+    that:
+      - apache_http_local.status == 200
+      - apache_http_remote.status == 200
+      - (apache_http_remote.content | length) > 0
+      - "'Ubuntu' not in (apache_http_remote.server | default(''))"
+      - apache_http_remote.x_content_type_options | default('') == 'nosniff'
+      - apache_http_remote.x_frame_options | default('') == 'SAMEORIGIN'
+    fail_msg: "Fallo en la comprobacion operativa o cabeceras de seguridad de Apache."
+    success_msg: "Salud Apache OK: HTTP 200 y cabeceras de seguridad verificadas."
+- name: "A19 - Consultar ultimas entradas de logs de Apache"
+  ansible.builtin.shell: |
+    echo "=== ACCESS LOG (ultimas 5) ==="
+    tail -n 5 /var/log/apache2/access.log
+    echo "=== ERROR LOG (ultimas 5) ==="
+    tail -n 5 /var/log/apache2/error.log
+  register: apache_logs_check
+  changed_when: false
+- name: "A19 - Asegurar directorios de evidencias y logs en control-ansible"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ playbook_dir }}/../logs"
+    - "{{ playbook_dir }}/../docs/evidencias/a19"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+- name: "A19 - Guardar reporte de salud operativo en control-ansible"
+  ansible.builtin.copy:
+    content: |
+      Host: {{ inventory_hostname }} ({{ ansible_host }})
+      Estado HTTP Local: {{ apache_http_local.status }}
+      Estado HTTP Remoto (Hamachi): {{ apache_http_remote.status }}
+      Header Server: {{ apache_http_remote.server | default('N/A') }}
+      X-Content-Type-Options: {{ apache_http_remote.x_content_type_options | default('N/A') }}
+      X-Frame-Options: {{ apache_http_remote.x_frame_options | default('N/A') }}
+      Referrer-Policy: {{ apache_http_remote.referrer_policy | default('N/A') }}
+      {{ apache_logs_check.stdout }}
+    dest: "{{ playbook_dir }}/../docs/evidencias/a19/salud_apache_{{ inventory_hostname }}.txt"
+    mode: "0644"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+- name: "A19 - Registrar ejecucion en log consolidado"
+  ansible.builtin.lineinfile:
+    path: "{{ playbook_dir }}/../logs/reporte_a19_web.log"
+    create: true
+    line: "[{{ ansible_date_time.iso8601 }}] Host: {{ inventory_hostname }} | Apache Hardening & Healthcheck: OK (HTTP {{ apache_http_remote.status }})"
+    mode: "0644"
+  delegate_to: localhost
+  become: false
+  changed_when: false

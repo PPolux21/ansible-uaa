@@ -1,0 +1,74 @@
+---
+- name: "A19 - Crear directorio de respaldos Apache"
+  ansible.builtin.file:
+    path: /var/backups/apache2
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+- name: "A19 - Generar respaldo inicial de configuracion Apache"
+  ansible.builtin.command:
+    cmd: tar -czf /var/backups/apache2/apache2_pre_a19.tar.gz -C /etc apache2
+    creates: /var/backups/apache2/apache2_pre_a19.tar.gz
+- name: "A19 - Asegurar permisos restringidos del respaldo Apache"
+  ansible.builtin.file:
+    path: /var/backups/apache2/apache2_pre_a19.tar.gz
+    owner: root
+    group: root
+    mode: "0600"
+- name: "A19 - Deshabilitar configuraciones innecesarias (serve-cgi-bin, security)"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apache2/conf-enabled/serve-cgi-bin.conf
+    - /etc/apache2/conf-enabled/security.conf
+  notify: Recargar Apache
+- name: "A19 - Habilitar mod_headers para cabeceras HTTP seguras"
+  community.general.apache2_module:
+    name: headers
+    state: present
+  notify: Recargar Apache
+- name: "A19 - Deshabilitar modulos innecesarios de exposicion (autoindex, status)"
+  community.general.apache2_module:
+    name: "{{ item }}"
+    state: absent
+    force: true
+  loop:
+    - autoindex
+    - status
+  notify: Recargar Apache
+- name: "A19 - Crear configuracion de endurecimiento Apache"
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/99-ansible-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Endurecimiento Apache2 - Ansible UAA (Actividad 19)
+      ServerTokens Prod
+      ServerSignature Off
+      TraceEnable Off
+      FileETag None
+      <Directory /var/www/>
+          Options -Indexes +FollowSymLinks
+          AllowOverride None
+          Require all granted
+      </Directory>
+      <IfModule mod_headers.c>
+          Header always set X-Content-Type-Options "nosniff"
+          Header always set X-Frame-Options "SAMEORIGIN"
+          Header always set Referrer-Policy "strict-origin-when-cross-origin"
+      </IfModule>
+  notify: Recargar Apache
+- name: "A19 - Habilitar enlace de configuracion endurecida en conf-enabled"
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/99-ansible-hardening.conf
+    dest: /etc/apache2/conf-enabled/99-ansible-hardening.conf
+    state: link
+  notify: Recargar Apache
+- name: "A19 - Validar sintaxis completa de Apache antes de recargar"
+  ansible.builtin.command: /usr/sbin/apache2ctl -t
+  changed_when: false
+- name: "A19 - Aplicar cambios pendientes de Apache antes del healthcheck"
+  ansible.builtin.meta: flush_handlers

@@ -31,3 +31,9 @@
     status_code: 200
   register: http_check
   failed_when: ansible_facts['hostname'] not in http_check.content
+
+- name: "Importar tareas de endurecimiento de Apache (A19)"
+  ansible.builtin.import_tasks: hardening.yml
+
+- name: "Importar comprobacion de salud HTTP de Apache (A19)"
+  ansible.builtin.import_tasks: healthcheck.yml
