@@ -1,0 +1,55 @@
+=== HTTP 200 Y CABECERAS ENDURECIDAS (WEB) ===
+HTTP/1.1 200 OK
+Date: Tue, 08 Dec 2026 03:39:22 GMT
+Server: Apache
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+Last-Modified: Tue, 08 Dec 2026 03:16:26 GMT
+Accept-Ranges: bytes
+Content-Length: 279
+Vary: Accept-Encoding
+Content-Type: text/html
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Servidor Web - srv-web-01</title>
+</head>
+<body>
+    <h1>Servidor Web Activo</h1>
+    <p><strong>Hostname:</strong> srv-web-01</p>
+    <p><strong>Ambiente:</strong> Laboratorio UAA</p>
+</body>
+</html>
+=== SSH EFECTIVO Y SERVICIOS (ADMIN y WEB) ===
+srv-admin-01 | CHANGED | rc=0 >>
+active
+permitrootlogin no
+passwordauthentication no
+allowusers automatizacion
+srv-web-01 | CHANGED | rc=0 >>
+active
+permitrootlogin no
+passwordauthentication no
+allowusers automatizacion
+=== UBUNTU PRO Y LANDSCAPE SANITIZADO (ADMIN) ===
+srv-admin-01 | CHANGED | rc=0 >>
+SERVICE          ENTITLED  STATUS       DESCRIPTION
+anbox-cloud      yes                disabled              Scalable Android in the cloud
+esm-apps         yes                enabled               Expanded Security Maintenance for Applications
+esm-infra        yes                enabled               Expanded Security Maintenance for Infrastructure
+landscape        yes                enabled               Management and administration tool for Ubuntu
+livepatch        yes                disabled              Canonical Livepatch service
+
+For a list of all Ubuntu Pro services, run 'pro status --all'
+Enable services with: pro enable <service>
+
+Subscription: Ubuntu Pro - free personal subscription
+
+Registered:    True
+Config Path:   /etc/landscape/client.conf
+Data Path      /var/lib/landscape/clientWARNING: this output is intended to be human readable, and subject to change.
+In scripts, prefer using machine readable data from the `pro api` command,
+or use `pro status --format json`.

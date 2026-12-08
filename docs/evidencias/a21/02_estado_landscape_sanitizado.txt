@@ -2,7 +2,7 @@
 REPORTE SANITIZADO DE LANDSCAPE CLIENT (ACTIVIDAD 21)
 ================================================================
 Servidor: srv-admin-01 (25.33.22.147)
-Fecha de consulta (UTC): 2026-12-08T00:33:16Z
+Fecha de consulta (UTC): 2026-12-08T03:27:59Z
 Modalidad: Landscape SaaS (https://landscape.canonical.com)
 
 --- ESTADO DE REGISTRO (SANITIZADO) ---
@@ -40,31 +40,30 @@ To                         Action      From
 443/tcp (v6)               ALLOW IN    Anywhere (v6)             
 
 --- INFORMACION DEL SISTEMA (landscape-sysinfo) ---
-  System load:             0.91
+  System load:             0.76
   Usage of /:              53.5% of 11.21GB
-  Memory usage:            16%
+  Memory usage:            15%
   Swap usage:              0%
-  Processes:               144
-  Users logged in:         1
+  Processes:               139
+  Users logged in:         0
   IPv4 address for enp0s3: 192.168.100.167
   IPv6 address for enp0s3: 2806:2f0:62c0:cd6d:a00:27ff:fed3:6818
 
 --- ULTIMOS INTERCAMBIOS DE COMUNICACION (broker.log) ---
-2026-12-08 00:16:48,804 INFO     [MainThread] Starting message exchange with https://landscape.canonical.com/message-system.
-2026-12-08 00:16:52,193 INFO     [PoolThread-twisted.internet.reactor-1] Sent 58131 bytes and received 235 bytes in 3.39s
-2026-12-08 00:16:52,220 INFO     [MainThread] Pending messages remaining after the last exchange: 101
-2026-12-08 00:16:52,220 INFO     [MainThread] Message exchange completed in 3.42s.
-2026-12-08 00:17:52,242 INFO     [MainThread] Starting urgent message exchange with https://landscape.canonical.com/message-system.
-2026-12-08 00:17:53,600 INFO     [PoolThread-twisted.internet.reactor-0] Sent 56138 bytes and received 235 bytes in 1.35s
-2026-12-08 00:17:53,613 INFO     [MainThread] Pending messages remaining after the last exchange: 103
-2026-12-08 00:17:53,615 INFO     [MainThread] Message exchange completed in 1.37s.
-2026-12-08 00:32:54,110 INFO     [MainThread] Starting message exchange with https://landscape.canonical.com/message-system.
-2026-12-08 00:32:55,669 INFO     [PoolThread-twisted.internet.reactor-1] Sent 56138 bytes and received 235 bytes in 1.56s
-2026-12-08 00:32:55,686 INFO     [MainThread] Pending messages remaining after the last exchange: 110
-2026-12-08 00:32:55,687 INFO     [MainThread] Message exchange completed in 1.58s.
+2026-12-08 02:44:03,366 INFO     [MainThread] Message exchange completed in 0.99s.
+2026-12-08 02:59:03,378 INFO     [MainThread] Starting message exchange with https://landscape.canonical.com/message-system.
+2026-12-08 02:59:04,618 INFO     [PoolThread-twisted.internet.reactor-0] Sent 62300 bytes and received 235 bytes in 1.24s
+2026-12-08 02:59:04,624 INFO     [MainThread] Pending messages remaining after the last exchange: 14
+2026-12-08 02:59:04,624 INFO     [MainThread] Message exchange completed in 1.25s.
+2026-12-08 03:14:04,652 INFO     [MainThread] Starting message exchange with https://landscape.canonical.com/message-system.
+2026-12-08 03:14:06,379 INFO     [PoolThread-twisted.internet.reactor-0] Sent 73156 bytes and received 235 bytes in 1.72s
+2026-12-08 03:14:06,414 INFO     [MainThread] Message exchange completed in 1.76s.
+2026-12-08 03:16:14,761 INFO     [MainThread] Starting urgent message exchange with https://landscape.canonical.com/message-system.
+2026-12-08 03:16:15,438 INFO     [PoolThread-twisted.internet.reactor-1] Sent 5188 bytes and received 235 bytes in 0.67s
+2026-12-08 03:16:15,458 INFO     [MainThread] Pending messages remaining after the last exchange: 7
+2026-12-08 03:16:15,459 INFO     [MainThread] Message exchange completed in 0.70s.
 
 --- REPORTES DE PAQUETES ENVIADOS (package-reporter.log) ---
-2026-12-05 02:44:56,841 INFO     [MainThread] Queuing message with changes in known packages: 3 installed, 0 available, 0 available upgrades, 0 locked, 0 autoremovable, 0 security, 11 not installed, 0 not available, 3 not available upgrades, 0 not locked, 8 not autoremovable, 0 not security.
 2026-12-07 02:42:06,112 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 500 available, 2 available upgrades, 0 locked, 0 autoremovable, 0 security, 0 not installed, 0 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 0 not security.
 2026-12-07 02:44:24,118 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 500 available, 0 available upgrades, 0 locked, 0 autoremovable, 0 security, 0 not installed, 0 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 0 not security.
 2026-12-07 02:46:57,793 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 500 available, 2 available upgrades, 0 locked, 0 autoremovable, 0 security, 0 not installed, 0 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 0 not security.
@@ -72,6 +71,7 @@ To                         Action      From
 2026-12-07 20:16:25,489 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 0 available, 0 available upgrades, 0 locked, 0 autoremovable, 0 security, 0 not installed, 84 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 46 not security.
 2026-12-07 20:17:29,346 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 219 available, 9 available upgrades, 0 locked, 0 autoremovable, 121 security, 0 not installed, 0 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 0 not security.
 2026-12-07 22:45:40,504 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 0 available, 0 available upgrades, 0 locked, 0 autoremovable, 0 security, 0 not installed, 91 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 10 not security.
+2026-12-08 02:03:27,048 INFO     [MainThread] Queuing message with changes in known packages: 0 installed, 187 available, 1 available upgrades, 0 locked, 0 autoremovable, 121 security, 0 not installed, 0 not available, 0 not available upgrades, 0 not locked, 0 not autoremovable, 0 not security.
 
 --- ALERTAS Y ACTUALIZACIONES PENDIENTES ---
 === ALERTAS UNICAS EN MANAGER.LOG ===

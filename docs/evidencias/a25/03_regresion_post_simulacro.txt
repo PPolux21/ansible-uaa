@@ -1,0 +1,121 @@
+
+PLAY [A24 - Ejecutar verificaciones de regresion por servidor] *****************
+
+TASK [1. Inicializar lista de resultados de regresion del host] ****************
+ok: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [2. Comprobar conectividad SSH/Ansible hacia el nodo] *********************
+ok: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [3. Evaluar estado de conectividad SSH/Ansible] ***************************
+ok: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [4. Recolectar facts del nodo si responde por SSH] ************************
+ok: [srv-admin-01]
+ok: [srv-web-01]
+
+TASK [5. Comprobar estado de ssh.service] **************************************
+ok: [srv-admin-01]
+ok: [srv-web-01]
+
+TASK [6. Registrar resultado de ssh.service] ***********************************
+ok: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [7. Comprobar espacio en disco de raiz (/)] *******************************
+ok: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [8. Comprobar servicio apache2 y sintaxis de configuracion] ***************
+skipping: [srv-admin-01]
+ok: [srv-web-01]
+
+TASK [9. Comprobar HTTP 200 local en srv-web-01] *******************************
+skipping: [srv-admin-01]
+ok: [srv-web-01]
+
+TASK [10. Comprobar HTTP 200 y cabeceras desde control-ansible (Hamachi)] ******
+skipping: [srv-admin-01]
+ok: [srv-web-01 -> localhost]
+
+TASK [11. Registrar resultados de Apache y HTTP 200] ***************************
+skipping: [srv-admin-01]
+ok: [srv-web-01]
+
+TASK [12. Comprobar Ubuntu Pro en management (salida JSON sanitizada)] *********
+skipping: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [13. Comprobar servicio y registro de Landscape Client] *******************
+skipping: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [14. Registrar resultados de Ubuntu Pro y Landscape Client] ***************
+skipping: [srv-web-01]
+ok: [srv-admin-01]
+
+TASK [15. Comprobar servicio y consulta local MariaDB (si existen nodos en databases)] ***
+skipping: [srv-web-01]
+skipping: [srv-admin-01]
+
+TASK [16. Registrar resultado de MariaDB] **************************************
+skipping: [srv-web-01]
+skipping: [srv-admin-01]
+
+TASK [17. Calcular estado global OK/FAILED del servidor] ***********************
+ok: [srv-web-01]
+ok: [srv-admin-01]
+
+PLAY [A24 - Consolidar reporte de regresion por host y evaluar resultado global] ***
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [1. Verificar nodo de control (control-ansible)] **************************
+ok: [localhost]
+
+TASK [2. Calcular resumen de fallos en servidores administrados] ***************
+ok: [localhost]
+
+TASK [3. Definir conteo total de errores detectados] ***************************
+ok: [localhost]
+
+TASK [4. Asegurar directorio de logs de regresion en control-ansible] **********
+ok: [localhost]
+
+TASK [5. Guardar reporte consolidado de regresion en logs/] ********************
+ok: [localhost]
+
+TASK [6. Imprimir resumen por host en terminal] ********************************
+ok: [localhost] => 
+    msg: |-
+        ======================================================
+        REPORTE DE REGRESION DEL LABORATORIO (A24): OK
+        ======================================================
+         - control-ansible (nodo de control): OK
+         - srv-admin-01: OK
+           -> [OK] SSH/Ansible: Ping Ansible respondio
+           -> [OK] ssh.service: Servicio activo (active)
+           -> [OK] Espacio en disco (/): 4.62 GB libres (58.8% usado)
+           -> [OK] Ubuntu Pro: Adjunto y servicios habilitados (esm-apps, esm-infra, landscape)
+           -> [OK] Landscape Client: Servicio activo y cliente registrado
+         - srv-web-01: OK
+           -> [OK] SSH/Ansible: Ping Ansible respondio
+           -> [OK] ssh.service: Servicio activo (active)
+           -> [OK] Espacio en disco (/): 14.65 GB libres (37.5% usado)
+           -> [OK] Apache (apache2): Servicio y sintaxis OK
+           -> [OK] HTTP 200 y cabeceras: Local=200, Remoto=200, nosniff=nosniff
+         - srv-db-01 (databases): SKIPPED (En espera; sin hosts en grupo databases)
+        ======================================================
+
+TASK [7. Detener con error si alguna prueba de regresion obtuvo FAILED] ********
+skipping: [localhost]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=7    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+srv-admin-01               : ok=11   changed=0    unreachable=0    failed=0    skipped=6    rescued=0    ignored=0   
+srv-web-01                 : ok=12   changed=0    unreachable=0    failed=0    skipped=5    rescued=0    ignored=0   
+

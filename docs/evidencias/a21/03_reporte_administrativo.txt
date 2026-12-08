@@ -1,7 +1,7 @@
 ================================================================
 REPORTE ADMINISTRATIVO INTEGRAL - srv-admin-01 (ACTIVIDAD 21)
 ================================================================
-Fecha de generacion (UTC): 2026-12-08T00:33:16Z
+Fecha de generacion (UTC): 2026-12-08T03:27:59Z
 Servidor administrado: srv-admin-01 (Hamachi: 25.33.22.147)
 Sistema Operativo: Ubuntu 26.04
 
@@ -16,7 +16,7 @@ Sistema Operativo: Ubuntu 26.04
 - Cuenta Landscape: [SANITIZADO]
 - Servicio landscape-client: activo y habilitado
 - Ultimo intercambio exitoso (broker.log):
-  2026-12-08 00:32:55,687 INFO     [MainThread] Message exchange completed in 1.58s.
+  2026-12-08 03:16:15,459 INFO     [MainThread] Message exchange completed in 0.70s.
 
 3. RESUMEN DE SEGURIDAD Y PAQUETES
 - Paquetes instalados totales: 742

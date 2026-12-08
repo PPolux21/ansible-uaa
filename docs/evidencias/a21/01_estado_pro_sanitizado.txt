@@ -2,7 +2,7 @@
 REPORTE SANITIZADO DE UBUNTU PRO (ACTIVIDAD 21)
 ================================================================
 Servidor: srv-admin-01 (25.33.22.147)
-Fecha de consulta (UTC): 2026-12-08T00:32:13Z
+Fecha de consulta (UTC): 2026-12-08T03:27:13Z
 Suscripcion adjunta: True
 Tipo de suscripcion: Ubuntu Pro
 Cuenta asociada: [SANITIZADO]
