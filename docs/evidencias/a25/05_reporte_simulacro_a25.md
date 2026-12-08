@@ -2,7 +2,7 @@
 
 - **Baseline / Snapshot utilizado:** `baseline-simulacro-a25` (respaldo previo: `backup-a24-estable`)
 - **Repositorio remoto:** `https://github.com/PPolux21/ansible-uaa`
-- **Tiempo total de recuperacion:** <!-- Ejemplo: 6 minutos 40 segundos (T0 -> T1) -->
+- **Tiempo total de recuperacion:** 24 minutos
 
 ## 1. Checklist de Recuperacion por VM
 | Nodo | Grupo | Estado | Verificaciones confirmadas |
