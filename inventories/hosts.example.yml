@@ -1,7 +1,7 @@
 ---
 # Ejemplo de inventario para conectividad SSH estándar sobre una LAN, VLAN,
-# una red local o una red de VMs. El proyecto no crea ni requiere una
-# VPN. Cada nodo debe ser alcanzable por SSH desde el equipo de control.
+# una red local o una red de VMs. Cada nodo debe ser alcanzable por SSH directo
+# desde el equipo de control.
 #
 # Copia este archivo a inventories/hosts.local.yml y sustituye los nombres
 # .example.invalid por IPs o nombres DNS alcanzables en tu propia red.

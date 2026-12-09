@@ -2,8 +2,7 @@
 
 Repositorio con inventarios de ejemplo, playbooks y roles reutilizables. Se puede
 clonar en una VM, servidor institucional o equipo físico que tenga Ansible y
-conectividad SSH directa con sus nodos. El proyecto no crea ni requiere VPNs,
-contenedores ni aislamiento de red.
+conectividad SSH directa con sus nodos sobre la red disponible.
 
 ## 1. Preparar el nodo de control
 

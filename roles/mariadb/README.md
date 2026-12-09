@@ -1,7 +1,7 @@
 # Rol `mariadb`
 
 Instala y configura MariaDB en nodos Debian o Ubuntu. La dirección de escucha
-por defecto es `127.0.0.1`; define `mariadb_bind_address` explícitamente si la
+por defecto es `localhost`; define `mariadb_bind_address` explícitamente si la
 aplicación requiere conexiones desde otros nodos y limita el acceso con reglas de
 red y autenticación apropiadas.
 

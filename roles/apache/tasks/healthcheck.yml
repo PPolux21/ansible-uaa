@@ -1,7 +1,7 @@
 ---
 - name: Consultar respuesta HTTP local
   ansible.builtin.uri:
-    url: http://127.0.0.1/
+    url: http://localhost/
     method: GET
     status_code: 200
     return_content: true
