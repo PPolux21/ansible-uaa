@@ -3,7 +3,9 @@
   hosts: all
   become: true
   roles:
-    - base
+    - role: base
+      tags:
+        - base
 
   tasks:
     - name: Imprimir reporte ejecutivo del playbook en terminal
@@ -12,7 +14,7 @@
           ======================================================
           REPORTE DE EJECUCIÓN: APLICACIÓN DE ROL BASE
           ======================================================
-          Objetivo: Configurar infraestructura esencial (SSH, DAR, Mutt, etc.) en todos los nodos.
+          Objetivo: Instalar paquetes comunes y mantener activo el servicio SSH.
           
           ESTADO DE CONFIGURACIÓN POR SERVIDOR:
           {% for host in ansible_play_hosts_all | sort %}
@@ -32,3 +34,5 @@
       run_once: true
       delegate_to: localhost
       become: false
+      tags:
+        - report

@@ -2,34 +2,23 @@
 - name: Desplegar perfil de servidor web
   hosts: web
   become: true
+  tags:
+    - web
   roles:
-    - base
-    - apache
+    - role: base
+      tags:
+        - base
+    - role: apache
+      tags:
+        - web
+        - apache
 
-  tasks:
-    - name: Imprimir reporte ejecutivo del playbook en terminal
+  post_tasks:
+    - name: Resumir nodos web configurados
       ansible.builtin.debug:
-        msg: |
-          ======================================================
-          REPORTE DE EJECUCIÓN: PERFIL SERVIDOR WEB
-          ======================================================
-          Objetivo: Instalación de Apache2 y despliegue de página HTML.
-          
-          ESTADO FINAL DEL SERVIDOR:
-          {% for host in ansible_play_hosts_all | sort %}
-          {% if host in ansible_play_hosts %}
-           - {{ host }}: OK (Servidor web activo y configurado)
-          {% else %}
-           - {{ host }}: UNREACHABLE (Servidor apagado o inaccesible por SSH)
-          {% endif %}
-          {% endfor %}
-          
-          INSTRUCCIONES DEL PLAY RECAP INFERIOR:
-           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH.
-           -> 'failed=0': La ejecución fue un éxito y el servidor web está activo.
-           -> 'changed>0': Se instalaron paquetes o modificaron archivos nuevos.
-           -> 'changed=0': El servidor ya estaba configurado (Idempotencia confirmada).
-          ======================================================
+        msg: "Perfil web aplicado a: {{ ansible_play_hosts | join(', ') }}"
       run_once: true
       delegate_to: localhost
       become: false
+      tags:
+        - report

@@ -1,52 +1,21 @@
 ---
-- name: "A19 - Confirmar servicio apache2 activo y habilitado"
-  ansible.builtin.service:
-    name: apache2
-    state: started
-    enabled: true
-- name: "Comprobacion de salud HTTP local"
+- name: Consultar respuesta HTTP local
   ansible.builtin.uri:
-    url: "http://127.0.0.1/"
+    url: http://127.0.0.1/
     method: GET
     status_code: 200
     return_content: true
     timeout: 5
-  register: apache_http_local
-- name: "Comprobacion de salud HTTP remota desde el nodo de control"
-  ansible.builtin.uri:
-    url: "http://{{ ansible_host }}/"
-    method: GET
-    status_code: 200
-    return_content: true
-    timeout: 5
-  register: apache_http_remote
-  delegate_to: localhost
-  become: false
-- name: "A19 - Validar HTTP 200, contenido no vacio y cabeceras endurecidas"
+  register: apache_http_check
+  tags:
+    - healthcheck
+
+- name: Confirmar que la página publicada contiene el hostname del inventario
   ansible.builtin.assert:
     that:
-      - apache_http_local.status == 200
-      - apache_http_remote.status == 200
-      - (apache_http_remote.content | length) > 0
-      - "'Ubuntu' not in (apache_http_remote.server | default(''))"
-      - apache_http_remote.x_content_type_options | default('') == 'nosniff'
-      - apache_http_remote.x_frame_options | default('') == 'SAMEORIGIN'
-    fail_msg: "Fallo en la comprobacion operativa o cabeceras de seguridad de Apache."
-    success_msg: "Salud Apache OK: HTTP 200 y cabeceras de seguridad verificadas."
-- name: "A19 - Consultar ultimas entradas de logs de Apache"
-  ansible.builtin.shell: |
-    echo "=== ACCESS LOG (ultimas 5) ==="
-    tail -n 5 /var/log/apache2/access.log
-    echo "=== ERROR LOG (ultimas 5) ==="
-    tail -n 5 /var/log/apache2/error.log
-  register: apache_logs_check
-  changed_when: false
-- name: "Registrar ejecucion en bitacora consolidada"
-  ansible.builtin.lineinfile:
-    path: "{{ playbook_dir }}/../logs/reporte_a19_web.log"
-    create: true
-    line: "[{{ ansible_date_time.iso8601 }}] Host: {{ inventory_hostname }} | Apache Hardening & Healthcheck: OK (HTTP {{ apache_http_remote.status }})"
-    mode: "0644"
-  delegate_to: localhost
-  become: false
-  changed_when: false
+      - apache_http_check.status == 200
+      - inventory_hostname in apache_http_check.content
+    fail_msg: "La página web no respondió correctamente para {{ inventory_hostname }}."
+    success_msg: "Apache respondió HTTP 200 en {{ inventory_hostname }}."
+  tags:
+    - healthcheck

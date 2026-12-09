@@ -23,4 +23,4 @@
 - name: Generar inventario técnico
   ansible.builtin.import_playbook: inventario.yml
   tags:
-    - inventario
+    - inventory

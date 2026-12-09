@@ -1,56 +1,53 @@
 ---
-- name: "A19 - Crear directorio de respaldos Apache"
-  ansible.builtin.file:
-    path: /var/backups/apache2
-    state: directory
-    owner: root
-    group: root
-    mode: "0700"
-- name: "A19 - Generar respaldo inicial de configuracion Apache"
-  ansible.builtin.command:
-    cmd: tar -czf /var/backups/apache2/apache2_pre_a19.tar.gz -C /etc apache2
-    creates: /var/backups/apache2/apache2_pre_a19.tar.gz
-- name: "A19 - Asegurar permisos restringidos del respaldo Apache"
-  ansible.builtin.file:
-    path: /var/backups/apache2/apache2_pre_a19.tar.gz
-    owner: root
-    group: root
-    mode: "0600"
-- name: "A19 - Deshabilitar configuraciones innecesarias (serve-cgi-bin, security)"
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/apache2/conf-enabled/serve-cgi-bin.conf
-    - /etc/apache2/conf-enabled/security.conf
+- name: Consultar módulos Apache configurados para habilitar
+  ansible.builtin.command: "a2query -m {{ item }}"
+  loop: "{{ apache_modules_to_enable }}"
+  register: apache_enabled_module_status
+  changed_when: false
+  failed_when: false
+  tags:
+    - hardening
+
+- name: Habilitar módulos Apache requeridos
+  ansible.builtin.command: "a2enmod {{ item.item }}"
+  loop: "{{ apache_enabled_module_status.results }}"
+  when: item.rc != 0
+  changed_when: true
   notify: Recargar Apache
-- name: "A19 - Habilitar mod_headers para cabeceras HTTP seguras"
-  community.general.apache2_module:
-    name: headers
-    state: present
+  tags:
+    - hardening
+
+- name: Consultar módulos Apache que deben permanecer deshabilitados
+  ansible.builtin.command: "a2query -m {{ item }}"
+  loop: "{{ apache_modules_to_disable }}"
+  register: apache_disabled_module_status
+  changed_when: false
+  failed_when: false
+  tags:
+    - hardening
+
+- name: Deshabilitar módulos Apache opcionales
+  ansible.builtin.command: "a2dismod {{ item.item }}"
+  loop: "{{ apache_disabled_module_status.results }}"
+  when: item.rc == 0
+  changed_when: true
   notify: Recargar Apache
-- name: "A19 - Deshabilitar modulos innecesarios de exposicion (autoindex, status)"
-  community.general.apache2_module:
-    name: "{{ item }}"
-    state: absent
-    force: true
-  loop:
-    - autoindex
-    - status
-  notify: Recargar Apache
-- name: "A19 - Crear configuracion de endurecimiento Apache"
+  tags:
+    - hardening
+
+- name: Instalar archivo de endurecimiento Apache
   ansible.builtin.copy:
-    dest: /etc/apache2/conf-available/99-ansible-hardening.conf
+    dest: "{{ apache_hardening_config_available }}"
     owner: root
     group: root
     mode: "0644"
     content: |
-      # Endurecimiento Apache2 - Ansible UAA (Actividad 19)
+      # Configuracion Apache administrada por Ansible
       ServerTokens Prod
       ServerSignature Off
       TraceEnable Off
       FileETag None
-      <Directory /var/www/>
+      <Directory {{ apache_document_root }}/>
           Options -Indexes +FollowSymLinks
           AllowOverride None
           Require all granted
@@ -61,14 +58,25 @@
           Header always set Referrer-Policy "strict-origin-when-cross-origin"
       </IfModule>
   notify: Recargar Apache
-- name: "A19 - Habilitar enlace de configuracion endurecida en conf-enabled"
+  tags:
+    - hardening
+
+- name: Habilitar archivo de endurecimiento Apache
   ansible.builtin.file:
-    src: /etc/apache2/conf-available/99-ansible-hardening.conf
-    dest: /etc/apache2/conf-enabled/99-ansible-hardening.conf
+    src: "{{ apache_hardening_config_available }}"
+    dest: "{{ apache_hardening_config_enabled }}"
     state: link
   notify: Recargar Apache
-- name: "A19 - Validar sintaxis completa de Apache antes de recargar"
-  ansible.builtin.command: /usr/sbin/apache2ctl -t
+  tags:
+    - hardening
+
+- name: Validar sintaxis de Apache
+  ansible.builtin.command: apache2ctl -t
   changed_when: false
-- name: "A19 - Aplicar cambios pendientes de Apache antes del healthcheck"
+  tags:
+    - hardening
+
+- name: Aplicar cambios Apache antes de la comprobación HTTP
   ansible.builtin.meta: flush_handlers
+  tags:
+    - hardening

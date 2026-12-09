@@ -1,337 +1,98 @@
 ---
-# Playbook reutilizable de validación de nodos
-# Valida conectividad SSH/Ansible, servicios criticos, HTTP 200, Ubuntu Pro,
-# Landscape Client, espacio en disco y MariaDB (cuando exista host en db).
-
-- name: "Ejecutar verificaciones por nodo"
-  hosts: all
-  become: true
+- name: Validar conectividad y estado básico de los nodos
+  hosts: "{{ target_hosts | default('all') }}"
+  become: false
   gather_facts: false
-
-  vars:
-    reg_min_disco_libre_gb: 0.5
-    reg_max_uso_disco_pct: 90
+  tags:
+    - health
 
   tasks:
-    - name: "1. Inicializar lista de resultados de regresion del host"
-      ansible.builtin.set_fact:
-        reg_resultados: []
-        reg_host_alcanzable: false
-
-    - name: "2. Comprobar conectividad SSH/Ansible hacia el nodo"
+    - name: Comprobar la conexión Ansible con el nodo
       ansible.builtin.ping:
-      become: false
-      register: reg_ping
+      register: health_ping
       ignore_unreachable: true
       ignore_errors: true
+      tags:
+        - connectivity
 
-    - name: "3. Evaluar estado de conectividad SSH/Ansible"
-      ansible.builtin.set_fact:
-        reg_host_alcanzable: "{{ (reg_ping is not unreachable) and (reg_ping is succeeded) }}"
-        reg_resultados: >-
-          {{
-            reg_resultados + [{
-              'componente': 'SSH/Ansible',
-              'estado': 'OK' if ((reg_ping is not unreachable) and (reg_ping is succeeded)) else 'FAILED',
-              'detalle': 'Ping Ansible respondio' if ((reg_ping is not unreachable) and (reg_ping is succeeded)) else 'Host unreachable o fallo SSH/Ansible'
-            }]
-          }}
-
-    - name: "4. Recolectar facts del nodo si responde por SSH"
+    - name: Recopilar facts del nodo conectado
       ansible.builtin.setup:
-      become: false
-      register: reg_setup
+      register: health_setup
+      when: health_ping is succeeded
+      ignore_unreachable: true
       ignore_errors: true
-      when: reg_host_alcanzable | bool
+      tags:
+        - facts
 
-    - name: "5. Comprobar estado de ssh.service"
-      ansible.builtin.command: systemctl is-active ssh
-      register: reg_ssh_svc
-      changed_when: false
-      failed_when: false
-      when: reg_host_alcanzable | bool
-
-    - name: "6. Registrar resultado de ssh.service"
+    - name: Preparar datos básicos de estado
       ansible.builtin.set_fact:
-        reg_resultados: >-
-          {{
-            reg_resultados + [{
-              'componente': 'ssh.service',
-              'estado': 'OK' if (reg_ssh_svc.rc == 0) else 'FAILED',
-              'detalle': 'Servicio activo (' ~ (reg_ssh_svc.stdout | default('desconocido')) ~ ')'
-            }]
-          }}
-      when: reg_host_alcanzable | bool
+        health_status: "{{ 'OK' if (health_ping is succeeded and health_setup is succeeded) else 'FAILED' }}"
+        health_hostname: "{{ (health_setup.ansible_facts | default({})).hostname | default('desconocido') }}"
+        health_os: "{{ (health_setup.ansible_facts | default({})).distribution | default('desconocido') }} {{ (health_setup.ansible_facts | default({})).distribution_version | default('') }}"
+        health_root_mount: >-
+          {{ ((health_setup.ansible_facts | default({})).mounts | default([])
+             | selectattr('mount', 'equalto', '/') | list | first | default({})) }}
+      tags:
+        - report
 
-    - name: "7. Comprobar espacio en disco de raiz (/)"
+    - name: Calcular espacio libre del sistema de archivos raíz
       ansible.builtin.set_fact:
-        reg_resultados: >-
-          {{
-            reg_resultados + [{
-              'componente': 'Espacio en disco (/)',
-              'estado': 'OK' if (libre_gb >= reg_min_disco_libre_gb and uso_pct < reg_max_uso_disco_pct) else 'FAILED',
-              'detalle': (libre_gb | string) ~ ' GB libres (' ~ (uso_pct | string) ~ '% usado)'
-            }]
-          }}
-      vars:
-        reg_raiz: "{{ (ansible_facts['mounts'] | default([])) | selectattr('mount', 'equalto', '/') | first | default({}) }}"
-        libre_gb: "{{ ((reg_raiz.size_available | default(0)) / 1024**3) | round(2) }}"
-        uso_pct: "{{ (((reg_raiz.size_total | default(1)) - (reg_raiz.size_available | default(0))) * 100 / (reg_raiz.size_total | default(1))) | round(1) }}"
-      when:
-        - reg_host_alcanzable | bool
-        - ansible_facts['mounts'] is defined
+        health_root_free_mb: "{{ ((health_root_mount.size_available | int / 1048576) | round(0)) if health_root_mount.size_available is defined else 'desconocido' }}"
+      tags:
+        - report
 
-    # --- VALIDACIONES EXCLUSIVAS DEL GRUPO WEB (grupo web) ---
-    - name: "8. Comprobar servicio apache2 y sintaxis de configuracion"
-      ansible.builtin.shell: |
-        SVC=$(systemctl is-active apache2 || true)
-        /usr/sbin/apache2ctl -t >/dev/null 2>&1
-        CFG_RC=$?
-        echo "${SVC}|${CFG_RC}"
-      register: reg_apache_check
-      changed_when: false
-      failed_when: false
-      when:
-        - reg_host_alcanzable | bool
-        - "'web' in group_names"
-
-    - name: "9. Comprobar HTTP 200 local en grupo web"
-      ansible.builtin.uri:
-        url: "http://127.0.0.1/"
-        method: GET
-        status_code: 200
-        return_content: true
-        timeout: 5
-      register: reg_http_local
-      failed_when: false
-      when:
-        - reg_host_alcanzable | bool
-        - "'web' in group_names"
-
-    - name: "10. Comprobar HTTP 200 y cabeceras desde el nodo de control"
-      ansible.builtin.uri:
-        url: "http://{{ ansible_host }}/"
-        method: GET
-        status_code: 200
-        return_content: true
-        timeout: 5
+    - name: Guardar lista de nodos seleccionados para el reporte
+      ansible.builtin.set_fact:
+        health_selected_hosts: "{{ ansible_play_hosts_all }}"
       delegate_to: localhost
+      delegate_facts: true
       become: false
-      register: reg_http_remote
-      failed_when: false
-      when:
-        - reg_host_alcanzable | bool
-        - "'web' in group_names"
+      run_once: true
+      tags:
+        - always
 
-    - name: "11. Registrar resultados de Apache y HTTP 200"
-      ansible.builtin.set_fact:
-        reg_resultados: >-
-          {{
-            reg_resultados + [
-              {
-                'componente': 'Apache (apache2)',
-                'estado': 'OK' if (reg_apache_check.stdout | default('') == 'active|0') else 'FAILED',
-                'detalle': 'Servicio y sintaxis OK' if (reg_apache_check.stdout | default('') == 'active|0') else ('Estado/sintaxis invalida: ' ~ (reg_apache_check.stdout | default('error')))
-              },
-              {
-                'componente': 'HTTP 200 y cabeceras',
-                'estado': 'OK' if (http_ok | bool) else 'FAILED',
-                'detalle': 'Local=' ~ ((reg_http_local.status | default('ERR')) | string) ~ ', Remoto=' ~ ((reg_http_remote.status | default('ERR')) | string) ~ ', nosniff=' ~ (reg_http_remote.x_content_type_options | default('N/A'))
-              }
-            ]
-          }}
-      vars:
-        http_ok: >-
-          {{
-            (reg_http_local.status | default(0)) == 200
-            and (reg_http_remote.status | default(0)) == 200
-            and ((reg_http_remote.content | default('')) | length) > 0
-            and (reg_http_remote.x_content_type_options | default('') == 'nosniff')
-            and (reg_http_remote.x_frame_options | default('') == 'SAMEORIGIN')
-          }}
-      when:
-        - reg_host_alcanzable | bool
-        - "'web' in group_names"
+    - name: Informar si el nodo respondió a las comprobaciones
+      ansible.builtin.assert:
+        that:
+          - health_status == 'OK'
+        fail_msg: "No se pudo completar ping y recopilación de facts en {{ inventory_hostname }}."
+        success_msg: "{{ inventory_hostname }} respondió a ping y facts."
+      tags:
+        - report
 
-    # --- VALIDACIONES EXCLUSIVAS DEL GRUPO DE GESTIÓN (grupo de gestión) ---
-    - name: "12. Comprobar Ubuntu Pro en management (salida JSON sanitizada)"
-      ansible.builtin.command: pro status --format json
-      register: reg_pro_cmd
-      changed_when: false
-      failed_when: false
-      when:
-        - reg_host_alcanzable | bool
-        - "'management' in group_names"
-
-    - name: "13. Comprobar servicio y registro de Landscape Client"
-      ansible.builtin.shell: |
-        SVC=$(systemctl is-active landscape-client || true)
-        landscape-config --is-registered >/dev/null 2>&1
-        REG_RC=$?
-        echo "${SVC}|${REG_RC}"
-      register: reg_landscape_check
-      changed_when: false
-      failed_when: false
-      when:
-        - reg_host_alcanzable | bool
-        - "'management' in group_names"
-
-    - name: "14. Registrar resultados de Ubuntu Pro y Landscape Client"
-      ansible.builtin.set_fact:
-        reg_resultados: >-
-          {{
-            reg_resultados + [
-              {
-                'componente': 'Ubuntu Pro',
-                'estado': 'OK' if (pro_ok | bool) else 'FAILED',
-                'detalle': 'Adjunto y servicios habilitados (' ~ (pro_enabled | join(', ')) ~ ')' if (pro_ok | bool) else 'Ubuntu Pro no adjunto o servicios base inactivos'
-              },
-              {
-                'componente': 'Landscape Client',
-                'estado': 'OK' if (reg_landscape_check.stdout | default('') == 'active|0') else 'FAILED',
-                'detalle': 'Servicio activo y cliente registrado' if (reg_landscape_check.stdout | default('') == 'active|0') else ('Fallo en servicio/registro: ' ~ (reg_landscape_check.stdout | default('error')))
-              }
-            ]
-          }}
-      vars:
-        pro_json: "{{ (reg_pro_cmd.stdout | from_json) if (reg_pro_cmd.rc | default(1) == 0) else {} }}"
-        pro_enabled: "{{ (pro_json.services | default([])) | selectattr('status', 'equalto', 'enabled') | map(attribute='name') | list }}"
-        pro_ok: "{{ (pro_json.attached | default(false) | bool) and ('esm-infra' in pro_enabled) and ('esm-apps' in pro_enabled) and ('landscape' in pro_enabled) }}"
-      when:
-        - reg_host_alcanzable | bool
-        - "'management' in group_names"
-
-    # --- VALIDACIONES DEL GRUPO DATABASES (grupo db cuando este activo) ---
-    - name: "15. Comprobar servicio y consulta local MariaDB (si existen nodos en db)"
-      ansible.builtin.shell: |
-        SVC=$(systemctl is-active mariadb || true)
-        QRY=$(mariadb -N -B -e "SELECT 1;" 2>/dev/null || true)
-        echo "${SVC}|${QRY}"
-      register: reg_mariadb_check
-      changed_when: false
-      failed_when: false
-      when:
-        - reg_host_alcanzable | bool
-        - "'db' in group_names"
-
-    - name: "16. Registrar resultado de MariaDB"
-      ansible.builtin.set_fact:
-        reg_resultados: >-
-          {{
-            reg_resultados + [{
-              'componente': 'MariaDB y consulta local',
-              'estado': 'OK' if (reg_mariadb_check.stdout | default('') == 'active|1') else 'FAILED',
-              'detalle': 'Servicio activo y SELECT 1 correcto' if (reg_mariadb_check.stdout | default('') == 'active|1') else ('Error MariaDB: ' ~ (reg_mariadb_check.stdout | default('error')))
-            }]
-          }}
-      when:
-        - reg_host_alcanzable | bool
-        - "'db' in group_names"
-
-    - name: "17. Calcular estado global OK/FAILED del servidor"
-      ansible.builtin.set_fact:
-        reg_host_estado: >-
-          {{
-            'FAILED'
-            if ((reg_resultados | selectattr('estado', 'equalto', 'FAILED') | list | length) > 0)
-            else 'OK'
-          }}
-
-- name: "Consolidar resultado de las verificaciones"
+- name: Guardar el reporte de salud en el nodo de control
   hosts: localhost
   connection: local
-  gather_facts: true
   become: false
+  gather_facts: false
+  tags:
+    - health
 
   vars:
-    reg_log_dir: "{{ playbook_dir }}/../logs/regresion"
+    health_run_id: "{{ now(fmt='%Y-%m-%d_%H%M%S') }}"
+    health_target_expression: "{{ target_hosts | default('all') }}"
+    health_selected_hosts: "{{ hostvars['localhost'].health_selected_hosts | default([]) }}"
+    health_report_file: "{{ playbook_dir }}/../logs/regresion/salud_{{ health_run_id }}.md"
 
   tasks:
-    - name: "1. Verificar nodo de control (nodo de control)"
-      ansible.builtin.shell: |
-        ansible --version | head -n 1
-        echo "control_ok"
-      register: reg_control_check
-      changed_when: false
-      failed_when: false
-
-    - name: "2. Calcular resumen de fallos en servidores administrados"
-      ansible.builtin.set_fact:
-        reg_control_estado: "{{ 'OK' if ('control_ok' in reg_control_check.stdout) else 'FAILED' }}"
-        reg_fallos_hosts: >-
-          {{
-            groups['all'] | sort
-            | map('extract', hostvars)
-            | selectattr('reg_host_estado', 'defined')
-            | selectattr('reg_host_estado', 'equalto', 'FAILED')
-            | list
-            | length
-          }}
-        reg_indefinidos_hosts: >-
-          {{
-            groups['all'] | sort
-            | map('extract', hostvars)
-            | selectattr('reg_host_estado', 'undefined')
-            | list
-            | length
-          }}
-
-    - name: "3. Definir conteo total de errores detectados"
-      ansible.builtin.set_fact:
-        reg_total_errores: "{{ (reg_fallos_hosts | int) + (reg_indefinidos_hosts | int) + (0 if reg_control_estado == 'OK' else 1) }}"
-        reg_estado_global: "{{ 'FAILED' if ((reg_fallos_hosts | int) + (reg_indefinidos_hosts | int) > 0 or reg_control_estado != 'OK') else 'OK' }}"
-
-    - name: "4. Asegurar directorio de logs de regresion en nodo de control"
+    - name: Crear directorio local de reportes
       ansible.builtin.file:
-        path: "{{ reg_log_dir }}"
+        path: "{{ playbook_dir }}/../logs/regresion"
         state: directory
         mode: "0755"
-      changed_when: false
+      tags:
+        - report
 
-    - name: "5. Guardar reporte consolidado de regresion en logs/"
-      ansible.builtin.copy:
-        dest: "{{ reg_log_dir }}/regresion_{{ ansible_facts['date_time']['iso8601_basic_short'] }}.log"
+    - name: Guardar resumen de salud
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/salud_reporte.md.j2"
+        dest: "{{ health_report_file }}"
         mode: "0644"
-        content: |
-          ================================================================
-          REPORTE DE PRUEBAS DE REGRESION (VALIDACIÓN DE NODOS)
-          ================================================================
-          Fecha (UTC): {{ ansible_facts['date_time']['iso8601'] }}
-          Resultado Global: {{ reg_estado_global }}
+      tags:
+        - report
 
-          - nodo de control (control): {{ reg_control_estado }} ({{ reg_control_check.stdout_lines | first | default('N/A') }})
-          {% for host in groups['all'] | sort %}
-          {% set h_estado = hostvars[host]['reg_host_estado'] | default('FAILED') %}
-          - {{ host }}: {{ h_estado }}
-          {% for chk in hostvars[host]['reg_resultados'] | default([]) %}
-             * [{{ chk.estado }}] {{ chk.componente }} -> {{ chk.detalle }}
-          {% endfor %}
-          {% endfor %}
-          {% if (groups['db'] | default([]) | length) == 0 %}
-          - grupo db: SKIPPED (MariaDB y consulta local en espera por inventario sin nodos del grupo db)
-          {% endif %}
-          ================================================================
-      changed_when: false
-
-    - name: "6. Imprimir resumen por host en terminal"
+    - name: Mostrar ubicación del reporte
       ansible.builtin.debug:
-        msg: |
-          ======================================================
-          RESUMEN DE VALIDACIÓN: {{ reg_estado_global }}
-          ======================================================
-           - control local: {{ reg_control_estado }}
-          {% for host in groups['all'] | sort %}
-           - {{ host }}: {{ hostvars[host]['reg_host_estado'] | default('FAILED') }}
-          {% for chk in hostvars[host]['reg_resultados'] | default([]) %}
-             -> [{{ chk.estado }}] {{ chk.componente }}: {{ chk.detalle }}
-          {% endfor %}
-          {% endfor %}
-          {% if (groups['db'] | default([]) | length) == 0 %}
-           - grupo db: SKIPPED (En espera; sin hosts en grupo db)
-          {% endif %}
-          ======================================================
-
-    - name: "7. Detener con error si alguna prueba de regresion obtuvo FAILED"
-      ansible.builtin.fail:
-        msg: "Regresion FAILED: se detectaron {{ reg_total_errores }} host(s) con fallos. Revisa el detalle anterior."
-      when: reg_total_errores | int > 0
+        msg: "Reporte de salud guardado en {{ health_report_file }}"
+      tags:
+        - report

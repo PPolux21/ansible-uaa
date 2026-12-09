@@ -1,0 +1,13 @@
+---
+- name: Comprobar conectividad Ansible
+  hosts: "{{ target_hosts | default('all') }}"
+  gather_facts: false
+  become: false
+  tags:
+    - connectivity
+
+  tasks:
+    - name: Verificar que el nodo responde a Ansible
+      ansible.builtin.ping:
+      tags:
+        - ping

@@ -1,38 +1,32 @@
-Role Name
-=========
+# Rol `mariadb`
 
-A brief description of the role goes here.
+Instala y configura MariaDB en nodos Debian o Ubuntu. La dirección de escucha
+por defecto es `127.0.0.1`; define `mariadb_bind_address` explícitamente si la
+aplicación requiere conexiones desde otros nodos y limita el acceso con reglas de
+red y autenticación apropiadas.
 
-Requirements
-------------
+El rol usa la colección `community.mysql` y el paquete Python `python3-pymysql`.
+Instala las colecciones del repositorio con:
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+```bash
+ansible-galaxy collection install -r requirements.yml
+```
 
-Role Variables
---------------
+## Variables principales
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+- `mariadb_packages`, `mariadb_service`: paquetes y nombre del servicio.
+- `mariadb_bind_address`: interfaz/dirección de escucha.
+- `mariadb_config_file`, `mariadb_socket`: rutas del sistema.
+- `mariadb_remove_anonymous_users`, `mariadb_remove_test_database`: tareas de
+  limpieza de seguridad; ambas están habilitadas por defecto y se pueden
+  desactivar por grupo o nodo.
 
-Dependencies
-------------
+## Uso
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
-
-Example Playbook
-----------------
-
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
-
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
-
-License
--------
-
-BSD
-
-Author Information
-------------------
-
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+```yaml
+- hosts: db
+  become: true
+  roles:
+    - role: mariadb
+      tags: [db, mariadb]
+```

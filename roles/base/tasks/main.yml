@@ -1,13 +1,16 @@
 ---
-- name: Instalar paquetes comunes del rol base
-  ansible.builtin.apt:
+- name: Instalar paquetes comunes
+  ansible.builtin.package:
     name: "{{ base_packages }}"
     state: present
-    update_cache: true
-    cache_valid_time: 3600
+  when: base_packages | length > 0
+  tags:
+    - packages
 
-- name: Garantizar que el servicio SSH este activo y habilitado
+- name: Mantener activo el servicio SSH
   ansible.builtin.service:
-    name: ssh
+    name: "{{ base_ssh_service }}"
     state: started
     enabled: true
+  tags:
+    - ssh

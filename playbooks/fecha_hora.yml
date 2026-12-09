@@ -1,0 +1,21 @@
+---
+- name: Consultar la fecha y hora remotas
+  hosts: "{{ target_hosts | default('all') }}"
+  gather_facts: false
+  become: false
+  tags:
+    - clock
+
+  tasks:
+    - name: Leer la fecha, hora y zona del nodo
+      ansible.builtin.command: date '+%Y-%m-%d %H:%M:%S %Z'
+      register: fecha_hora_resultado
+      changed_when: false
+      tags:
+        - date
+
+    - name: Mostrar la hora del nodo
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ fecha_hora_resultado.stdout }}"
+      tags:
+        - date

@@ -3,9 +3,11 @@
   hosts: all
   become: true
   gather_facts: true
+  tags:
+    - updates
 
   vars:
-    act_dir_logs: "{{ playbook_dir }}/../logs/actualizacion/{{ act_id_ejecucion }}"
+    act_dir_logs: "{{ playbook_dir }}/../logs/actualizar_servidores/{{ act_id_ejecucion }}"
 
   tasks:
     - name: Generar identificador de ejecución
@@ -129,3 +131,5 @@
       run_once: true
       delegate_to: localhost
       become: false
+      tags:
+        - report

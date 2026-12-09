@@ -1,5 +1,8 @@
 ---
+# Paquetes comunes. Ajusta esta lista por distribución o por grupo.
 base_packages:
   - openssh-server
-  - dar
-  - mutt
+  - ca-certificates
+
+# Algunas distribuciones llaman sshd al servicio en vez de ssh.
+base_ssh_service: ssh

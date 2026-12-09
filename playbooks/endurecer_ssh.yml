@@ -2,11 +2,15 @@
 - name: "Endurecer configuracion SSH en nodos administrados"
   hosts: all
   become: true
+  tags:
+    - ssh
+    - security
   vars:
+    ssh_service_name: ssh
     ssh_backup_dir: "/var/backups/ssh_config"
     ssh_dropin_file: "/etc/ssh/sshd_config.d/01-ansible-hardening.conf"
-    report_dir: "{{ playbook_dir }}/../logs"
-    report_file: "{{ playbook_dir }}/../logs/reporte_a18_ssh.log"
+    report_dir: "{{ playbook_dir }}/../logs/endurecer_ssh"
+    report_file: "{{ report_dir }}/endurecer_ssh.log"
   tasks:
     - name: "1. Asegurar directorio local de logs"
       ansible.builtin.file:
@@ -16,6 +20,8 @@
       delegate_to: localhost
       become: false
       changed_when: false
+      tags:
+        - report
     - name: "2. Crear directorio de respaldo SSH en cada nodo"
       ansible.builtin.file:
         path: "{{ ssh_backup_dir }}"
@@ -72,8 +78,10 @@
       delegate_to: localhost
       become: false
       changed_when: false
+      tags:
+        - report
   handlers:
     - name: Recargar servicio SSH
       ansible.builtin.service:
-        name: ssh
+        name: "{{ ssh_service_name }}"
         state: reloaded

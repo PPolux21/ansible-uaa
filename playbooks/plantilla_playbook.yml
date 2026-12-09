@@ -1,0 +1,58 @@
+---
+# Copia este archivo como playbooks/mi_playbook.yml y adapta las tareas,
+# variables y etiquetas antes de usarlo para realizar cambios.
+#
+# Selecciona todos los hosts por defecto o pasa un grupo/patrón:
+# ansible-playbook playbooks/mi_playbook.yml
+# ansible-playbook playbooks/mi_playbook.yml -e target_hosts=web
+# También puedes restringir la selección con --limit:
+# ansible-playbook playbooks/mi_playbook.yml --limit web01
+# Revisa las tareas y ejecuta una etiqueta concreta:
+# ansible-playbook playbooks/mi_playbook.yml --list-tasks
+# ansible-playbook playbooks/mi_playbook.yml --tags report
+
+- name: Ejemplo de playbook reutilizable
+  hosts: "{{ target_hosts | default('all') }}"
+  gather_facts: true
+  become: false
+  tags:
+    - example
+
+  vars:
+    # Al copiar el archivo, cambia 'mi_playbook' por el nombre de tu playbook.
+    playbook_log_dir: "{{ playbook_dir }}/../logs/mi_playbook"
+
+  tasks:
+    - name: Mostrar contexto básico del nodo
+      ansible.builtin.debug:
+        msg: >-
+          Nodo={{ inventory_hostname }}
+          sistema={{ ansible_facts.distribution | default('desconocido') }}
+          grupos={{ group_names | join(',') }}
+      tags:
+        - inspect
+
+    - name: Crear directorio de reportes en el nodo de control
+      ansible.builtin.file:
+        path: "{{ playbook_log_dir }}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+      become: false
+      run_once: true
+      tags:
+        - report
+
+    - name: Guardar reporte por nodo en el nodo de control
+      ansible.builtin.copy:
+        content: |
+          Nodo: {{ inventory_hostname }}
+          Grupos: {{ group_names | join(', ') }}
+          Sistema operativo: {{ ansible_facts.distribution | default('desconocido') }}
+          Versión: {{ ansible_facts.distribution_version | default('desconocida') }}
+        dest: "{{ playbook_log_dir }}/{{ inventory_hostname }}.txt"
+        mode: "0644"
+      delegate_to: localhost
+      become: false
+      tags:
+        - report

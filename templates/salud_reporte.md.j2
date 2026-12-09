@@ -1,0 +1,14 @@
+# Validación de salud de nodos
+
+Ejecución: {{ health_run_id }}  
+Objetivo: `{{ health_target_expression }}`
+
+| Nodo | Estado | Sistema operativo | Hostname | Disco raíz libre (MB) |
+|---|---|---|---|---:|
+{% for host in health_selected_hosts | sort %}
+{% set data = hostvars[host] %}
+| {{ host }} | {{ data.health_status | default('FAILED') }} | {{ data.health_os | default('desconocido') }} | {{ data.health_hostname | default('desconocido') }} | {{ data.health_root_free_mb | default('desconocido') }} |
+{% endfor %}
+
+Nodos revisados: {{ health_selected_hosts | length }}  
+Nodos con fallo: {{ health_failed_hosts | join(', ') if health_failed_hosts else 'ninguno' }}

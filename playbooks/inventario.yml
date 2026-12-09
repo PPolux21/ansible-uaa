@@ -3,6 +3,8 @@
   hosts: all
   become: false
   gather_facts: true
+  tags:
+    - inventory
 
   tasks:
     - name: Preparar ficha técnica del nodo
@@ -31,6 +33,8 @@
       run_once: true
       delegate_to: localhost
       become: false
+      tags:
+        - report
 
     - name: Generar reporte consolidado de inventario
       ansible.builtin.template:
@@ -40,6 +44,8 @@
       run_once: true
       delegate_to: localhost
       become: false
+      tags:
+        - report
 
     - name: Mostrar resumen de recopilación
       ansible.builtin.debug:
@@ -49,3 +55,5 @@
       run_once: true
       delegate_to: localhost
       become: false
+      tags:
+        - report

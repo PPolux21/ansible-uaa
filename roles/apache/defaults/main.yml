@@ -1,2 +1,14 @@
 ---
-ambiente_servidor: "Entorno administrado con Ansible"
+apache_package_name: apache2
+apache_service_name: apache2
+apache_document_root: /var/www/html
+apache_site_label: "Administrado con Ansible"
+apache_hardening_enabled: true
+apache_healthcheck_enabled: true
+apache_modules_to_enable:
+  - headers
+apache_modules_to_disable:
+  - autoindex
+  - status
+apache_hardening_config_available: /etc/apache2/conf-available/99-ansible-hardening.conf
+apache_hardening_config_enabled: /etc/apache2/conf-enabled/99-ansible-hardening.conf

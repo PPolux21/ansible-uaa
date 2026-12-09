@@ -1,0 +1,21 @@
+---
+- name: Consultar la identidad remota
+  hosts: "{{ target_hosts | default('all') }}"
+  gather_facts: false
+  become: false
+  tags:
+    - identity
+
+  tasks:
+    - name: Consultar el usuario efectivo de la conexión SSH
+      ansible.builtin.command: whoami
+      register: usuario_actual_resultado
+      changed_when: false
+      tags:
+        - whoami
+
+    - name: Mostrar el usuario efectivo
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} ejecutó la conexión como {{ usuario_actual_resultado.stdout }}."
+      tags:
+        - whoami

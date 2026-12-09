@@ -1,39 +1,43 @@
 ---
-- name: Instalar Apache2
-  ansible.builtin.apt:
-    name: apache2
+- name: Instalar Apache
+  ansible.builtin.package:
+    name: "{{ apache_package_name }}"
     state: present
-    update_cache: true
-    cache_valid_time: 3600
+  tags:
+    - packages
 
-- name: Asegurar que el servicio apache2 este activo y habilitado
+- name: Mantener activo el servicio Apache
   ansible.builtin.service:
-    name: apache2
+    name: "{{ apache_service_name }}"
     state: started
     enabled: true
+  tags:
+    - service
 
-- name: Desplegar pagina de prueba con hostname y ambiente
+- name: Publicar página de inicio
   ansible.builtin.template:
     src: index.html.j2
-    dest: /var/www/html/index.html
+    dest: "{{ apache_document_root }}/index.html"
     owner: www-data
     group: www-data
-    mode: '0644'
+    mode: "0644"
   notify: Recargar Apache
+  tags:
+    - config
 
-- name: Ejecutar handlers pendientes antes de validar HTTP
+- name: Aplicar cambios de la página antes de continuar
   ansible.builtin.meta: flush_handlers
+  tags:
+    - config
 
-- name: Validar respuesta HTTP 200 localmente
-  ansible.builtin.uri:
-    url: http://localhost/
-    return_content: true
-    status_code: 200
-  register: http_check
-  failed_when: ansible_facts['hostname'] not in http_check.content
-
-- name: "Importar tareas de endurecimiento de Apache (A19)"
+- name: Aplicar configuración de endurecimiento
   ansible.builtin.import_tasks: hardening.yml
+  when: apache_hardening_enabled | bool
+  tags:
+    - hardening
 
-- name: "Importar comprobacion de salud HTTP de Apache (A19)"
+- name: Validar respuesta HTTP local
   ansible.builtin.import_tasks: healthcheck.yml
+  when: apache_healthcheck_enabled | bool
+  tags:
+    - healthcheck
