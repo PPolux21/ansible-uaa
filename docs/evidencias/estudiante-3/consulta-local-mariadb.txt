@@ -1,2 +1,0 @@
-VERSION()
-11.8.6-MariaDB-5ubuntu0.1 from Ubuntu

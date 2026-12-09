@@ -1,82 +1,26 @@
 ---
-# Playbook Maestro de Despliegue - Proyecto Ansible UAA (Actividad 22)
-# Ejecuta la configuracion base, perfiles por grupo, auditoria Pro/Landscape
-# e inventario tecnico sin exponer ni cargar secretos de Vault.
+# Punto de entrada para los perfiles generales disponibles en el proyecto.
+# El endurecimiento SSH se ejecuta por separado con:
+# ansible-playbook playbooks/endurecer_ssh.yml
 
-- name: "A22 [1/7] - Aplicar rol base comun en nodos activos"
+- name: Aplicar configuración base
   ansible.builtin.import_playbook: aplicar_base.yml
   tags:
     - base
 
-- name: "A22 [2/7] - Mantener endurecimiento SSH en nodos administrados"
-  ansible.builtin.import_playbook: endurecer_ssh.yml
-  tags:
-    - ssh
-    - seguridad
-
-- name: "A22 [3/7] - Desplegar y validar perfil Web Apache"
+- name: Desplegar perfil web
   ansible.builtin.import_playbook: deploy_web.yml
   tags:
     - web
     - apache
 
-- name: "A22 [4/7] - Desplegar perfil Base de Datos MariaDB (omitido si databases esta vacio)"
+- name: Desplegar perfil de base de datos
   ansible.builtin.import_playbook: deploy_mariadb.yml
   tags:
     - databases
     - mariadb
 
-- name: "A22 [5/7] - Ejecutar unicamente auditoria segura de Ubuntu Pro (sin Vault/attach)"
-  ansible.builtin.import_playbook: ubuntu_pro.yml
-  vars:
-    ubuntu_pro_attach_enabled: false
-  tags:
-    - management
-    - ubuntu_pro
-
-- name: "A22 [6/7] - Ejecutar auditoria segura de Landscape Client"
-  ansible.builtin.import_playbook: landscape.yml
-  tags:
-    - management
-    - landscape
-
-- name: "A22 [7/7] - Generar inventario tecnico consolidado"
+- name: Generar inventario técnico
   ansible.builtin.import_playbook: inventario.yml
   tags:
     - inventario
-
-- name: "A22 - Reporte ejecutivo consolidado del playbook maestro"
-  hosts: localhost
-  connection: local
-  gather_facts: false
-  become: false
-  tags:
-    - always
-
-  tasks:
-    - name: Imprimir resumen de ejecucion del playbook maestro site.yml
-      ansible.builtin.debug:
-        msg: |
-          ======================================================
-          REPORTE MAESTRO DE DESPLIEGUE (site.yml - A22)
-          ======================================================
-          Flujo ejecutado:
-           1. Rol base (aplicar_base.yml -> all)
-           2. Endurecimiento SSH (endurecer_ssh.yml -> web,management)
-           3. Servidor Web Apache + Healthcheck (deploy_web.yml -> web)
-           4. Servidor MariaDB (deploy_mariadb.yml -> databases; en espera sin srv-db-01)
-           5. Ubuntu Pro modo solo lectura/sanitizado (ubuntu_pro.yml, attach=false -> management)
-           6. Landscape Client sanitizado (landscape.yml -> management)
-           7. Inventario tecnico consolidado (inventario.yml -> all)
-
-          Evidencias actualizadas localmente en control-ansible:
-           - docs/evidencias/a18/sshd_efectivo_*.txt
-           - docs/evidencias/a19/salud_apache_srv-web-01.txt
-           - docs/evidencias/a21/01_estado_pro_sanitizado.txt
-           - docs/evidencias/a21/02_estado_landscape_sanitizado.txt
-           - docs/evidencias/a21/03_reporte_administrativo.txt
-           - logs/inventario/inventario_<fecha>.md
-
-          Criterio esperado en 2da ejecucion:
-           -> failed=0 | unreachable=0 | changed=0 en srv-web-01, srv-admin-01 y localhost.
-          ======================================================

@@ -4,7 +4,7 @@
     name: apache2
     state: started
     enabled: true
-- name: "A19 - Comprobacion de salud HTTP local en srv-web-01"
+- name: "Comprobacion de salud HTTP local"
   ansible.builtin.uri:
     url: "http://127.0.0.1/"
     method: GET
@@ -12,7 +12,7 @@
     return_content: true
     timeout: 5
   register: apache_http_local
-- name: "A19 - Comprobacion de salud HTTP remota desde control-ansible (Hamachi)"
+- name: "Comprobacion de salud HTTP remota desde el nodo de control"
   ansible.builtin.uri:
     url: "http://{{ ansible_host }}/"
     method: GET
@@ -41,34 +41,7 @@
     tail -n 5 /var/log/apache2/error.log
   register: apache_logs_check
   changed_when: false
-- name: "A19 - Asegurar directorios de evidencias y logs en control-ansible"
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    mode: "0755"
-  loop:
-    - "{{ playbook_dir }}/../logs"
-    - "{{ playbook_dir }}/../docs/evidencias/a19"
-  delegate_to: localhost
-  become: false
-  changed_when: false
-- name: "A19 - Guardar reporte de salud operativo en control-ansible"
-  ansible.builtin.copy:
-    content: |
-      Host: {{ inventory_hostname }} ({{ ansible_host }})
-      Estado HTTP Local: {{ apache_http_local.status }}
-      Estado HTTP Remoto (Hamachi): {{ apache_http_remote.status }}
-      Header Server: {{ apache_http_remote.server | default('N/A') }}
-      X-Content-Type-Options: {{ apache_http_remote.x_content_type_options | default('N/A') }}
-      X-Frame-Options: {{ apache_http_remote.x_frame_options | default('N/A') }}
-      Referrer-Policy: {{ apache_http_remote.referrer_policy | default('N/A') }}
-      {{ apache_logs_check.stdout }}
-    dest: "{{ playbook_dir }}/../docs/evidencias/a19/salud_apache_{{ inventory_hostname }}.txt"
-    mode: "0644"
-  delegate_to: localhost
-  become: false
-  changed_when: false
-- name: "A19 - Registrar ejecucion en log consolidado"
+- name: "Registrar ejecucion en bitacora consolidada"
   ansible.builtin.lineinfile:
     path: "{{ playbook_dir }}/../logs/reporte_a19_web.log"
     create: true

@@ -1,6 +1,0 @@
-srv-web-01 | SUCCESS => 
-    changed: false
-    ping: pong
-srv-admin-01 | SUCCESS => 
-    changed: false
-    ping: pong

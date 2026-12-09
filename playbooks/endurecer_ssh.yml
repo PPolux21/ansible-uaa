@@ -1,5 +1,5 @@
 ---
-- name: "A18 - Endurecer configuracion SSH en nodos administrados"
+- name: "Endurecer configuracion SSH en nodos administrados"
   hosts: web,management
   become: true
   vars:
@@ -64,18 +64,7 @@
         '^(permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|allowusers|maxauthtries|x11forwarding)'
       register: sshd_effective
       changed_when: false
-    - name: "8. Guardar evidencia de sshd efectivo por nodo en control-ansible"
-      ansible.builtin.copy:
-        content: |
-          Host: {{ inventory_hostname }} ({{ ansible_host }})
-          ---
-          {{ sshd_effective.stdout }}
-        dest: "{{ playbook_dir }}/../docs/evidencias/a18/sshd_efectivo_{{ inventory_hostname }}.txt"
-        mode: "0644"
-      delegate_to: localhost
-      become: false
-      changed_when: false
-    - name: "9. Registrar resultado en reporte consolidado"
+    - name: "8. Registrar resultado en bitacora consolidada"
       ansible.builtin.lineinfile:
         path: "{{ report_file }}"
         create: true

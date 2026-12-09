@@ -1,9 +1,0 @@
-Host: srv-admin-01 (25.33.22.147)
----
-maxauthtries 3
-permitrootlogin no
-pubkeyauthentication yes
-passwordauthentication no
-kbdinteractiveauthentication no
-x11forwarding no
-allowusers automatizacion
