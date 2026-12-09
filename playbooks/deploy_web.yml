@@ -20,12 +20,12 @@
           {% if host in ansible_play_hosts %}
            - {{ host }}: OK (Servidor web activo y configurado)
           {% else %}
-           - {{ host }}: UNREACHABLE (Servidor apagado o sin red Hamachi)
+           - {{ host }}: UNREACHABLE (Servidor apagado o inaccesible por SSH)
           {% endif %}
           {% endfor %}
           
           INSTRUCCIONES DEL PLAY RECAP INFERIOR:
-           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH/Hamachi.
+           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH.
            -> 'failed=0': La ejecución fue un éxito y el servidor web está activo.
            -> 'changed>0': Se instalaron paquetes o modificaron archivos nuevos.
            -> 'changed=0': El servidor ya estaba configurado (Idempotencia confirmada).

@@ -1,18 +1,34 @@
 # Automatización de nodos con Ansible
 
 Repositorio para organizar inventarios, playbooks y roles reutilizables de Ansible.
-El proyecto está en proceso de desacoplamiento de una práctica académica; las
-instrucciones para preparar inventarios locales y ejecutar validaciones se
-completarán en la documentación del proyecto.
+Asume conectividad SSH directa desde el equipo de control hasta los nodos, ya sea
+por LAN, VLAN o una red local de VMs. No configura ni requiere una VPN.
 
 ## Estructura actual
 
-- `inventories/`: inventarios Ansible.
+- `inventories/hosts.yml`: inventario base vacío seleccionado por defecto.
+- `inventories/hosts.example.yml`: ejemplo con grupos y variables de conexión.
 - `playbooks/`: playbooks de despliegue, actualización e inventario.
 - `roles/`: perfiles reutilizables para configuración base, Apache y MariaDB.
 - `templates/`: plantillas usadas por los playbooks.
 - `logs/`: bitácoras y reportes generados localmente; los resultados no se
   versionan.
+
+## Preparar el inventario local
+
+```bash
+cp inventories/hosts.example.yml inventories/hosts.local.yml
+```
+
+Edita `inventories/hosts.local.yml` con las direcciones o nombres DNS de tus
+nodos, el usuario SSH y la ruta a tu llave privada. El archivo local está
+ignorado por Git. Úsalo en los comandos con `-i inventories/hosts.local.yml`.
+
+Consulta los grupos antes de ejecutar playbooks:
+
+```bash
+ansible-inventory -i inventories/hosts.local.yml --graph
+```
 
 ## Playbooks disponibles
 

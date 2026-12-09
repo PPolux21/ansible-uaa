@@ -1,6 +1,6 @@
 ---
 - name: Desplegar servidor de base de datos MariaDB
-  hosts: databases
+  hosts: db
   become: true
   roles:
     - base
@@ -21,7 +21,7 @@
            - Seguridad configurada (escuchando de forma segura).
           
           INSTRUCCIONES DEL PLAY RECAP INFERIOR:
-           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH/Hamachi.
+           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH.
            -> 'failed=0': La ejecución fue un éxito y la base de datos está lista.
            -> 'changed>0': Se instalaron paquetes o modificaron archivos nuevos.
            -> 'changed=0': El servidor ya estaba configurado (Idempotencia confirmada).

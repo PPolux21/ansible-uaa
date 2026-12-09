@@ -122,7 +122,7 @@
           {% endfor %}
           
           INSTRUCCIONES DEL PLAY RECAP INFERIOR:
-           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH/Hamachi.
+           -> 'unreachable>0': Ansible no pudo alcanzar la máquina por SSH.
            -> 'failed>0': Ocurrió un error durante la actualización de apt.
            -> 'changed>0': Se descargaron e instalaron paquetes exitosamente.
           ======================================================

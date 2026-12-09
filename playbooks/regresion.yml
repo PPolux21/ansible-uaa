@@ -1,9 +1,9 @@
 ---
-# Playbook de Pruebas Automaticas de Regresion - Proyecto Ansible UAA (Actividad 24)
+# Playbook reutilizable de validación de nodos
 # Valida conectividad SSH/Ansible, servicios criticos, HTTP 200, Ubuntu Pro,
-# Landscape Client, espacio en disco y MariaDB (cuando exista host en databases).
+# Landscape Client, espacio en disco y MariaDB (cuando exista host en db).
 
-- name: "A24 - Ejecutar verificaciones de regresion por servidor"
+- name: "Ejecutar verificaciones por nodo"
   hosts: all
   become: true
   gather_facts: false
@@ -81,7 +81,7 @@
         - reg_host_alcanzable | bool
         - ansible_facts['mounts'] is defined
 
-    # --- VALIDACIONES EXCLUSIVAS DEL GRUPO WEB (srv-web-01) ---
+    # --- VALIDACIONES EXCLUSIVAS DEL GRUPO WEB (grupo web) ---
     - name: "8. Comprobar servicio apache2 y sintaxis de configuracion"
       ansible.builtin.shell: |
         SVC=$(systemctl is-active apache2 || true)
@@ -95,7 +95,7 @@
         - reg_host_alcanzable | bool
         - "'web' in group_names"
 
-    - name: "9. Comprobar HTTP 200 local en srv-web-01"
+    - name: "9. Comprobar HTTP 200 local en grupo web"
       ansible.builtin.uri:
         url: "http://127.0.0.1/"
         method: GET
@@ -108,7 +108,7 @@
         - reg_host_alcanzable | bool
         - "'web' in group_names"
 
-    - name: "10. Comprobar HTTP 200 y cabeceras desde control-ansible (Hamachi)"
+    - name: "10. Comprobar HTTP 200 y cabeceras desde el nodo de control"
       ansible.builtin.uri:
         url: "http://{{ ansible_host }}/"
         method: GET
@@ -153,7 +153,7 @@
         - reg_host_alcanzable | bool
         - "'web' in group_names"
 
-    # --- VALIDACIONES EXCLUSIVAS DEL GRUPO MANAGEMENT (srv-admin-01) ---
+    # --- VALIDACIONES EXCLUSIVAS DEL GRUPO DE GESTIÓN (grupo de gestión) ---
     - name: "12. Comprobar Ubuntu Pro en management (salida JSON sanitizada)"
       ansible.builtin.command: pro status --format json
       register: reg_pro_cmd
@@ -201,8 +201,8 @@
         - reg_host_alcanzable | bool
         - "'management' in group_names"
 
-    # --- VALIDACIONES DEL GRUPO DATABASES (srv-db-01 cuando este activo) ---
-    - name: "15. Comprobar servicio y consulta local MariaDB (si existen nodos en databases)"
+    # --- VALIDACIONES DEL GRUPO DATABASES (grupo db cuando este activo) ---
+    - name: "15. Comprobar servicio y consulta local MariaDB (si existen nodos en db)"
       ansible.builtin.shell: |
         SVC=$(systemctl is-active mariadb || true)
         QRY=$(mariadb -N -B -e "SELECT 1;" 2>/dev/null || true)
@@ -212,7 +212,7 @@
       failed_when: false
       when:
         - reg_host_alcanzable | bool
-        - "'databases' in group_names"
+        - "'db' in group_names"
 
     - name: "16. Registrar resultado de MariaDB"
       ansible.builtin.set_fact:
@@ -226,7 +226,7 @@
           }}
       when:
         - reg_host_alcanzable | bool
-        - "'databases' in group_names"
+        - "'db' in group_names"
 
     - name: "17. Calcular estado global OK/FAILED del servidor"
       ansible.builtin.set_fact:
@@ -237,7 +237,7 @@
             else 'OK'
           }}
 
-- name: "A24 - Consolidar reporte de regresion por host y evaluar resultado global"
+- name: "Consolidar resultado de las verificaciones"
   hosts: localhost
   connection: local
   gather_facts: true
@@ -247,7 +247,7 @@
     reg_log_dir: "{{ playbook_dir }}/../logs/regresion"
 
   tasks:
-    - name: "1. Verificar nodo de control (control-ansible)"
+    - name: "1. Verificar nodo de control (nodo de control)"
       ansible.builtin.shell: |
         ansible --version | head -n 1
         echo "control_ok"
@@ -281,7 +281,7 @@
         reg_total_errores: "{{ (reg_fallos_hosts | int) + (reg_indefinidos_hosts | int) + (0 if reg_control_estado == 'OK' else 1) }}"
         reg_estado_global: "{{ 'FAILED' if ((reg_fallos_hosts | int) + (reg_indefinidos_hosts | int) > 0 or reg_control_estado != 'OK') else 'OK' }}"
 
-    - name: "4. Asegurar directorio de logs de regresion en control-ansible"
+    - name: "4. Asegurar directorio de logs de regresion en nodo de control"
       ansible.builtin.file:
         path: "{{ reg_log_dir }}"
         state: directory
@@ -294,12 +294,12 @@
         mode: "0644"
         content: |
           ================================================================
-          REPORTE DE PRUEBAS DE REGRESION (ACTIVIDAD 24)
+          REPORTE DE PRUEBAS DE REGRESION (VALIDACIÓN DE NODOS)
           ================================================================
           Fecha (UTC): {{ ansible_facts['date_time']['iso8601'] }}
           Resultado Global: {{ reg_estado_global }}
 
-          - control-ansible (control): {{ reg_control_estado }} ({{ reg_control_check.stdout_lines | first | default('N/A') }})
+          - nodo de control (control): {{ reg_control_estado }} ({{ reg_control_check.stdout_lines | first | default('N/A') }})
           {% for host in groups['all'] | sort %}
           {% set h_estado = hostvars[host]['reg_host_estado'] | default('FAILED') %}
           - {{ host }}: {{ h_estado }}
@@ -307,8 +307,8 @@
              * [{{ chk.estado }}] {{ chk.componente }} -> {{ chk.detalle }}
           {% endfor %}
           {% endfor %}
-          {% if (groups['databases'] | default([]) | length) == 0 %}
-          - srv-db-01 (databases): SKIPPED (MariaDB y consulta local en espera por laboratorio sin BD)
+          {% if (groups['db'] | default([]) | length) == 0 %}
+          - grupo db: SKIPPED (MariaDB y consulta local en espera por inventario sin nodos del grupo db)
           {% endif %}
           ================================================================
       changed_when: false
@@ -317,17 +317,17 @@
       ansible.builtin.debug:
         msg: |
           ======================================================
-          REPORTE DE REGRESION DEL LABORATORIO (A24): {{ reg_estado_global }}
+          RESUMEN DE VALIDACIÓN: {{ reg_estado_global }}
           ======================================================
-           - control-ansible (nodo de control): {{ reg_control_estado }}
+           - control local: {{ reg_control_estado }}
           {% for host in groups['all'] | sort %}
            - {{ host }}: {{ hostvars[host]['reg_host_estado'] | default('FAILED') }}
           {% for chk in hostvars[host]['reg_resultados'] | default([]) %}
              -> [{{ chk.estado }}] {{ chk.componente }}: {{ chk.detalle }}
           {% endfor %}
           {% endfor %}
-          {% if (groups['databases'] | default([]) | length) == 0 %}
-           - srv-db-01 (databases): SKIPPED (En espera; sin hosts en grupo databases)
+          {% if (groups['db'] | default([]) | length) == 0 %}
+           - grupo db: SKIPPED (En espera; sin hosts en grupo db)
           {% endif %}
           ======================================================
 

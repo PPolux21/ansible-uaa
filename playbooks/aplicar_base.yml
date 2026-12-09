@@ -19,7 +19,7 @@
           {% if host in ansible_play_hosts %}
            - {{ host }}: OK (Rol base aplicado correctamente)
           {% else %}
-           - {{ host }}: UNREACHABLE/FAILED (Servidor apagado, sin Hamachi o falló)
+           - {{ host }}: UNREACHABLE/FAILED (Servidor apagado, inaccesible por SSH o falló)
           {% endif %}
           {% endfor %}
           

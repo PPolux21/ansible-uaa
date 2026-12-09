@@ -72,3 +72,16 @@ logs/
 # SO (Windows/macOS)
 .DS_Store
 Thumbs.db
+
+# Inventarios y configuraciones locales de cada entorno
+*.local.yml
+*.local.yaml
+inventories/hosts.local.yml
+
+# Llaves privadas y material local de Ansible Vault
+*.vault.yml
+*.vault.yaml
+vault*.local.yml
+vault*.local.yaml
+vars/vault/*.local.yml
+vars/vault/*.local.yaml

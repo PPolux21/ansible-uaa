@@ -1,6 +1,6 @@
 ---
 - name: "Endurecer configuracion SSH en nodos administrados"
-  hosts: web,management
+  hosts: all
   become: true
   vars:
     ssh_backup_dir: "/var/backups/ssh_config"
@@ -8,7 +8,7 @@
     report_dir: "{{ playbook_dir }}/../logs"
     report_file: "{{ playbook_dir }}/../logs/reporte_a18_ssh.log"
   tasks:
-    - name: "1. Asegurar directorio de logs local en control-ansible"
+    - name: "1. Asegurar directorio local de logs"
       ansible.builtin.file:
         path: "{{ report_dir }}"
         state: directory
@@ -44,7 +44,7 @@
         mode: "0644"
         validate: "/usr/sbin/sshd -t -f %s"
         content: |
-          # Endurecimiento SSH - Ansible UAA (Actividad 18)
+          # Configuracion SSH administrada por Ansible
           PermitRootLogin no
           PubkeyAuthentication yes
           PasswordAuthentication no
@@ -53,7 +53,6 @@
           MaxAuthTries 3
           ClientAliveInterval 300
           ClientAliveCountMax 2
-          AllowUsers automatizacion
       notify: Recargar servicio SSH
     - name: "6. Validar configuracion completa resultante de sshd"
       ansible.builtin.command: /usr/sbin/sshd -t

@@ -1,0 +1,38 @@
+---
+# Ejemplo de inventario para conectividad SSH estándar sobre una LAN, VLAN,
+# una red local o una red de VMs. El proyecto no crea ni requiere una
+# VPN. Cada nodo debe ser alcanzable por SSH desde el equipo de control.
+#
+# Copia este archivo a inventories/hosts.local.yml y sustituye los nombres
+# .example.invalid por IPs o nombres DNS alcanzables en tu propia red.
+# El sufijo .local.yml está ignorado por Git para mantener privada tu topología.
+#
+# Este ejemplo muestra dos nodos web y uno de base de datos. Para administrar
+# un solo equipo, conserva un único host. Para 30 o más, repite las entradas
+# bajo el grupo funcional correspondiente; Ansible escala sin cambiar la forma
+# del inventario. Puedes asignar usuario y llave en 'servidores', por grupo o
+# individualmente por host.
+
+all:
+  children:
+    servidores:
+      vars:
+        # Valores de ejemplo: reemplázalos por los de tu entorno.
+        ansible_user: usuario_ansible
+        ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      children:
+        web:
+          hosts:
+            web01:
+              ansible_host: web01.example.invalid
+            web02:
+              ansible_host: web02.example.invalid
+        db:
+          hosts:
+            db01:
+              ansible_host: db01.example.invalid
+
+# Para usar otro usuario o una llave distinta en un solo nodo, define
+# ansible_user y/o ansible_ssh_private_key_file dentro de ese host.
+# También puedes agregar grupos funcionales bajo 'servidores' y clasificar
+# cada equipo en el grupo que corresponda.
