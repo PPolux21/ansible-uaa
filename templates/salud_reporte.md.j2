@@ -5,10 +5,14 @@ Objetivo: `{{ health_target_expression }}`
 
 | Nodo | Estado | Sistema operativo | Hostname | Disco raíz libre (MB) |
 |---|---|---|---|---:|
+{% set health_failures = namespace(hosts=[]) %}
 {% for host in health_selected_hosts | sort %}
 {% set data = hostvars[host] %}
+{% if data.health_status | default('FAILED') != 'OK' %}
+{% set health_failures.hosts = health_failures.hosts + [host] %}
+{% endif %}
 | {{ host }} | {{ data.health_status | default('FAILED') }} | {{ data.health_os | default('desconocido') }} | {{ data.health_hostname | default('desconocido') }} | {{ data.health_root_free_mb | default('desconocido') }} |
 {% endfor %}
 
 Nodos revisados: {{ health_selected_hosts | length }}  
-Nodos con fallo: {{ health_failed_hosts | join(', ') if health_failed_hosts else 'ninguno' }}
+Nodos con fallo: {{ health_failures.hosts | join(', ') if health_failures.hosts else 'ninguno' }}

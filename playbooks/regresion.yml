@@ -27,10 +27,10 @@
     - name: Preparar datos básicos de estado
       ansible.builtin.set_fact:
         health_status: "{{ 'OK' if (health_ping is succeeded and health_setup is succeeded) else 'FAILED' }}"
-        health_hostname: "{{ (health_setup.ansible_facts | default({})).hostname | default('desconocido') }}"
-        health_os: "{{ (health_setup.ansible_facts | default({})).distribution | default('desconocido') }} {{ (health_setup.ansible_facts | default({})).distribution_version | default('') }}"
+        health_hostname: "{{ ansible_facts['hostname'] | default('desconocido') }}"
+        health_os: "{{ ansible_facts['distribution'] | default('desconocido') }} {{ ansible_facts['distribution_version'] | default('') }}"
         health_root_mount: >-
-          {{ ((health_setup.ansible_facts | default({})).mounts | default([])
+          {{ (ansible_facts['mounts'] | default([])
              | selectattr('mount', 'equalto', '/') | list | first | default({})) }}
       tags:
         - report
